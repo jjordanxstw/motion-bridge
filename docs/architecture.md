@@ -95,6 +95,24 @@ applies the options:
   root rotation and translation;
 - **skeleton:** the default approximate skeleton or one with the same tree.
 
+## Writers
+
+### BVH
+
+`bvh::write` turns a clip into a `HIERARCHY` section, with joints in
+depth-first order, and a `MOTION` section with one line per frame. The root
+has six channels (position, then rotation) and every other joint three. The
+conventions, chosen so that common importers agree on the result, are
+recorded in [ADR 0007](adr/0007-bvh-output-conventions.md):
+
+- the root `OFFSET` is zero and its position channels hold its full
+  position;
+- leaf joints get an `End Site` that continues the bone by half its length;
+- lengths are in centimeters and rotations in `ZXY` order by default;
+- Euler angles stay continuous across frames instead of wrapping at ±180°;
+- numbers have a fixed number of decimals, so output is reproducible byte
+  for byte.
+
 ## Crates
 
 | Crate | Purpose | Status |
@@ -132,7 +150,7 @@ across frames so that animation curves have no jumps.
 | Unit tests | Rotation conversions, skeleton traversal, format parsing |
 | Reference files | The NumPy reader reads files written by NumPy itself (`scripts/generate_npy_fixtures.py`) |
 | Property tests | Conversions round-trip within tolerance for random rotations (`proptest`) |
-| Golden files *(planned)* | Writers produce byte-for-byte stable output for known clips |
-| Round trips *(planned)* | Write BVH, read it back, compare with the original clip |
+| Golden files | Writers produce byte-for-byte stable output for known clips |
+| Round trips | Write BVH, read it back with a test-only parser, compare with the original clip |
 | External validation *(planned)* | Khronos glTF Validator runs on generated GLB files in CI |
 | Benchmarks *(planned)* | `criterion` benchmarks for conversion throughput |

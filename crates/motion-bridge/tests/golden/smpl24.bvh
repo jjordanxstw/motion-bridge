@@ -1,0 +1,146 @@
+HIERARCHY
+ROOT pelvis
+{
+  OFFSET 0.000000 0.000000 0.000000
+  CHANNELS 6 Xposition Yposition Zposition Zrotation Xrotation Yrotation
+  JOINT left_hip
+  {
+    OFFSET 9.000000 -8.000000 0.000000
+    CHANNELS 3 Zrotation Xrotation Yrotation
+    JOINT left_knee
+    {
+      OFFSET 0.000000 -40.000000 0.000000
+      CHANNELS 3 Zrotation Xrotation Yrotation
+      JOINT left_ankle
+      {
+        OFFSET 0.000000 -42.000000 -3.000000
+        CHANNELS 3 Zrotation Xrotation Yrotation
+        JOINT left_foot
+        {
+          OFFSET 0.000000 -5.000000 13.000000
+          CHANNELS 3 Zrotation Xrotation Yrotation
+          End Site
+          {
+            OFFSET 0.000000 -2.500000 6.500000
+          }
+        }
+      }
+    }
+  }
+  JOINT right_hip
+  {
+    OFFSET -9.000000 -8.000000 0.000000
+    CHANNELS 3 Zrotation Xrotation Yrotation
+    JOINT right_knee
+    {
+      OFFSET 0.000000 -40.000000 0.000000
+      CHANNELS 3 Zrotation Xrotation Yrotation
+      JOINT right_ankle
+      {
+        OFFSET 0.000000 -42.000000 -3.000000
+        CHANNELS 3 Zrotation Xrotation Yrotation
+        JOINT right_foot
+        {
+          OFFSET 0.000000 -5.000000 13.000000
+          CHANNELS 3 Zrotation Xrotation Yrotation
+          End Site
+          {
+            OFFSET 0.000000 -2.500000 6.500000
+          }
+        }
+      }
+    }
+  }
+  JOINT spine1
+  {
+    OFFSET 0.000000 10.000000 -1.000000
+    CHANNELS 3 Zrotation Xrotation Yrotation
+    JOINT spine2
+    {
+      OFFSET 0.000000 13.000000 1.000000
+      CHANNELS 3 Zrotation Xrotation Yrotation
+      JOINT spine3
+      {
+        OFFSET 0.000000 5.000000 2.000000
+        CHANNELS 3 Zrotation Xrotation Yrotation
+        JOINT neck
+        {
+          OFFSET 0.000000 22.000000 -3.000000
+          CHANNELS 3 Zrotation Xrotation Yrotation
+          JOINT head
+          {
+            OFFSET 0.000000 9.000000 5.000000
+            CHANNELS 3 Zrotation Xrotation Yrotation
+            End Site
+            {
+              OFFSET 0.000000 4.500000 2.500000
+            }
+          }
+        }
+        JOINT left_collar
+        {
+          OFFSET 7.000000 14.000000 -1.000000
+          CHANNELS 3 Zrotation Xrotation Yrotation
+          JOINT left_shoulder
+          {
+            OFFSET 12.000000 4.000000 -1.000000
+            CHANNELS 3 Zrotation Xrotation Yrotation
+            JOINT left_elbow
+            {
+              OFFSET 26.000000 0.000000 0.000000
+              CHANNELS 3 Zrotation Xrotation Yrotation
+              JOINT left_wrist
+              {
+                OFFSET 25.000000 0.000000 0.000000
+                CHANNELS 3 Zrotation Xrotation Yrotation
+                JOINT left_hand
+                {
+                  OFFSET 8.000000 0.000000 0.000000
+                  CHANNELS 3 Zrotation Xrotation Yrotation
+                  End Site
+                  {
+                    OFFSET 4.000000 0.000000 0.000000
+                  }
+                }
+              }
+            }
+          }
+        }
+        JOINT right_collar
+        {
+          OFFSET -7.000000 14.000000 -1.000000
+          CHANNELS 3 Zrotation Xrotation Yrotation
+          JOINT right_shoulder
+          {
+            OFFSET -12.000000 4.000000 -1.000000
+            CHANNELS 3 Zrotation Xrotation Yrotation
+            JOINT right_elbow
+            {
+              OFFSET -26.000000 0.000000 0.000000
+              CHANNELS 3 Zrotation Xrotation Yrotation
+              JOINT right_wrist
+              {
+                OFFSET -25.000000 0.000000 0.000000
+                CHANNELS 3 Zrotation Xrotation Yrotation
+                JOINT right_hand
+                {
+                  OFFSET -8.000000 0.000000 0.000000
+                  CHANNELS 3 Zrotation Xrotation Yrotation
+                  End Site
+                  {
+                    OFFSET -4.000000 0.000000 0.000000
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+MOTION
+Frames: 2
+Frame Time: 0.05
+0.000000 90.000000 0.000000 0.000000 0.000000 0.000000 0.000000 0.000000 0.000000 0.000000 0.000000 0.000000 0.000000 0.000000 0.000000 0.000000 0.000000 0.000000 0.000000 0.000000 0.000000 0.000000 0.000000 0.000000 0.000000 0.000000 0.000000 0.000000 0.000000 0.000000 0.000000 0.000000 0.000000 0.000000 0.000000 0.000000 0.000000 0.000000 0.000000 0.000000 0.000000 0.000000 0.000000 0.000000 0.000000 0.000000 0.000000 0.000000 0.000000 0.000000 0.000000 0.000000 0.000000 0.000000 0.000000 0.000000 0.000000 0.000000 0.000000 0.000000 0.000000 0.000000 0.000000 0.000000 0.000000 0.000000 0.000000 0.000000 0.000000 0.000000 0.000000 0.000000 0.000000 0.000000 0.000000
+5.000000 90.000000 10.000000 0.000000 0.000000 90.000000 0.000000 0.000000 0.000000 0.000000 45.000000 0.000000 0.000000 0.000000 0.000000 0.000000 0.000000 0.000000 0.000000 0.000000 0.000000 0.000000 0.000000 0.000000 0.000000 0.000000 0.000000 0.000000 0.000000 0.000000 0.000000 0.000000 0.000000 0.000000 0.000000 0.000000 0.000000 0.000000 0.000000 0.000000 0.000000 0.000000 0.000000 0.000000 0.000000 0.000000 0.000000 0.000000 0.000000 0.000000 0.000000 0.000000 0.000000 0.000000 0.000000 0.000000 0.000000 0.000000 0.000000 0.000000 0.000000 0.000000 0.000000 -60.000000 0.000000 0.000000 0.000000 0.000000 0.000000 0.000000 0.000000 0.000000 0.000000 0.000000 0.000000

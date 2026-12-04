@@ -28,3 +28,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   and `.npy` files from SMPL tools, AMASS (SMPL-H, SMPL-X) and
   HumanML3D-style models, with layout, frame rate, up-axis and skeleton
   options.
+- BVH writer (`bvh::write`, `bvh::write_file`, `bvh::to_string`) with a
+  configurable rotation order, length unit and precision, continuous Euler
+  angles and deterministic output.
