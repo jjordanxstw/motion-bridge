@@ -229,6 +229,7 @@ dependencies = [
  "anyhow",
  "clap",
  "motion-bridge",
+ "zip",
 ]
 
 [[package]]
