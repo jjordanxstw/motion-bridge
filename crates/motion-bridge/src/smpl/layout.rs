@@ -1,5 +1,7 @@
 //! SMPL joint names, the kinematic tree and the default skeleton.
 
+use std::fmt;
+
 use glam::DVec3;
 
 use crate::{Joint, Skeleton};
@@ -171,5 +173,15 @@ impl SmplLayout {
             .map(|((name, parent), offset)| Joint::new(*name, *parent, DVec3::from_array(*offset)))
             .collect();
         Skeleton::new(joints).expect("the default SMPL skeleton is valid")
+    }
+}
+
+impl fmt::Display for SmplLayout {
+    /// Formats the layout as `smpl24` or `body22`.
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(match self {
+            Self::Smpl24 => "smpl24",
+            Self::Body22 => "body22",
+        })
     }
 }

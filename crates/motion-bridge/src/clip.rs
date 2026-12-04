@@ -208,6 +208,44 @@ impl MotionClip {
     }
 }
 
+/// The axis that points up in a coordinate system.
+///
+/// The canonical form is Y-up. Readers use this to convert data recorded
+/// with another up axis, and writers to export to one.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+pub enum UpAxis {
+    /// +Y points up, as in SMPL, HumanML3D, BVH and glTF.
+    #[default]
+    Y,
+    /// +Z points up, as in AMASS and many motion capture systems.
+    Z,
+}
+
+impl UpAxis {
+    /// Returns the rotation that maps coordinates with this up axis to the
+    /// canonical Y-up coordinates.
+    ///
+    /// For [`UpAxis::Z`] this is a quarter turn about X that takes +Z to +Y
+    /// and +Y to -Z, so that both systems stay right-handed.
+    ///
+    /// # Example
+    ///
+    /// ```
+    /// use motion_bridge::UpAxis;
+    /// use motion_bridge::glam::DVec3;
+    ///
+    /// let up = UpAxis::Z.to_y_up() * DVec3::Z;
+    /// assert!(up.abs_diff_eq(DVec3::Y, 1e-12));
+    /// ```
+    #[must_use]
+    pub fn to_y_up(self) -> DQuat {
+        match self {
+            Self::Y => DQuat::IDENTITY,
+            Self::Z => DQuat::from_rotation_x(-std::f64::consts::FRAC_PI_2),
+        }
+    }
+}
+
 /// Puts the first frame's quaternions in the `w >= 0` hemisphere and flips
 /// each later quaternion into the hemisphere of the previous frame's.
 fn make_signs_continuous(rotations: &mut [DQuat], joints: usize) {

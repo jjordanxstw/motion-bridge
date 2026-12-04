@@ -73,6 +73,28 @@ skeleton definition in JSON:
 Joints are listed root first, parents are given by name and offsets are in
 meters.
 
+## Readers
+
+### SMPL parameters
+
+`smpl::SmplParams` reads `.npz` archives and `.npy` arrays. In an archive it
+looks for the array names that SMPL tools, AMASS and HumanML3D-style models
+use: `poses` (or `global_orient` with `body_pose`) for the axis-angle joint
+rotations, `trans` for the root translation and `mocap_framerate` for the
+frame rate, plus common variants. The format is detected from the file's
+signature, not its extension.
+
+Data with 24 joints keeps the full SMPL layout; data with 22, 52 (SMPL-H)
+or 55 (SMPL-X) joints keeps the 22 body joints. `SmplParams::to_clip` then
+applies the options:
+
+- **layout:** keep all 24 joints or only the 22 body joints;
+- **frame rate:** from the options, else from the file, else 20 fps (the
+  rate of HumanML3D);
+- **up axis:** Z-up data such as AMASS is rotated to Y-up by turning the
+  root rotation and translation;
+- **skeleton:** the default approximate skeleton or one with the same tree.
+
 ## Crates
 
 | Crate | Purpose | Status |
