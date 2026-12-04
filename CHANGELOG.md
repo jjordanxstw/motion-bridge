@@ -15,3 +15,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - CI for formatting, Clippy, tests on Linux, macOS and Windows, docs and the
   minimum supported Rust version (1.85), plus Dependabot.
 - README, architecture overview, decision records and contributing guide.
+- Rotation conversions between unit quaternions, axis-angle vectors,
+  rotation matrices and Euler angles in all six orders, with helpers that
+  keep Euler angles and quaternion signs continuous across frames.
