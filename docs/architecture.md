@@ -37,15 +37,18 @@ Every reader produces the canonical form, and every writer consumes it. New
 formats are added by writing one reader or one writer, never a
 format-to-format converter.
 
-## Canonical representation *(planned)*
+## Canonical representation
 
 Described in
 [ADR 0002](adr/0002-canonical-motion-representation.md).
 
-- **`Skeleton`:** joint names, parent indices (a tree stored as an array) and
-  rest-pose offsets.
+- **`Skeleton`:** joint names, parent indices (a tree stored as an array in
+  which parents come before their children) and rest-pose offsets.
+  Construction checks that the joints form a valid tree with unique names.
 - **`MotionClip`:** frame rate, root translation per frame and the local
-  rotation of every joint per frame, stored as unit quaternions.
+  rotation of every joint per frame, stored as unit quaternions with
+  continuous signs. Construction validates the data, and `joint_positions`
+  computes world positions with forward kinematics.
 - **Conventions:** right-handed, Y-up, meters. Readers and writers convert
   from and to each format's own conventions (up axis, units, Euler order).
 
@@ -53,7 +56,7 @@ Described in
 
 | Crate | Purpose | Status |
 |---|---|---|
-| `motion-bridge` | Core types, rotation math, readers and writers | Skeleton |
+| `motion-bridge` | Core types, rotation math, readers and writers | Core types and rotation math done; readers and writers in progress |
 | `motion-bridge-cli` | `motion-bridge` command-line tool | Skeleton |
 | `motion-bridge-py` | Python bindings (PyO3, maturin) | *(planned, Phase 4)* |
 | `motion-bridge-wasm` | WebAssembly bindings and browser previewer | *(planned, Phase 5)* |
