@@ -13,6 +13,7 @@ categories = ["graphics", "multimedia", "game-development"]
 
 [dependencies]
 glam.workspace = true
+thiserror.workspace = true
 
 [dev-dependencies]
 proptest.workspace = true
