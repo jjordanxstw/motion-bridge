@@ -37,8 +37,8 @@ Every reader produces the canonical form, and every writer consumes it. New
 formats are added by writing one reader or one writer, never a
 format-to-format converter.
 
-Today the SMPL reader and the BVH writer exist; the joint-position reader
-and the glTF writer are *(planned)*. Up-axis and unit changes currently
+Today the SMPL reader and the BVH and glTF writers exist; the
+joint-position reader is *(planned)*. Up-axis and unit changes currently
 happen inside the reader (`SmplOptions::up_axis`) and writer
 (`BvhOptions::unit`); resampling and retargeting as separate transforms are
 *(planned)*.
@@ -119,12 +119,27 @@ recorded in [ADR 0007](adr/0007-bvh-output-conventions.md):
 - numbers have a fixed number of decimals, so output is reproducible byte
   for byte.
 
+### glTF
+
+`gltf::to_glb` writes binary glTF 2.0
+([ADR 0008](adr/0008-glb-writer.md)):
+
+- one node per joint, named after it, with the rest offset as its
+  translation;
+- a skin listing the joints with their inverse bind matrices, so that
+  importers build an armature even though there is no mesh;
+- one animation with a sampler per joint, keyed at every frame with linear
+  interpolation: translation for the root, rotation for every joint.
+
+glTF shares the canonical conventions (right-handed, Y-up, meters), so no
+conversion is needed. Values are stored as 32-bit floats.
+
 ## Crates
 
 | Crate | Purpose | Status |
 |---|---|---|
-| `motion-bridge` | Core types, rotation math, readers and writers | SMPL reader and BVH writer done; glTF next |
-| `motion-bridge-cli` | `motion-bridge` command-line tool: `convert`, `skeleton` | SMPL to BVH done |
+| `motion-bridge` | Core types, rotation math, readers and writers | SMPL reader, BVH and GLB writers done |
+| `motion-bridge-cli` | `motion-bridge` command-line tool: `convert`, `skeleton` | SMPL to BVH and GLB done |
 | `motion-bridge-py` | Python bindings (PyO3, maturin) | *(planned, Phase 4)* |
 | `motion-bridge-wasm` | WebAssembly bindings and browser previewer | *(planned, Phase 5)* |
 
