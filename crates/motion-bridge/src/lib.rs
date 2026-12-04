@@ -32,7 +32,7 @@ pub mod rotation;
 mod skeleton;
 
 pub use clip::{ClipError, MotionClip};
-pub use skeleton::{Joint, Skeleton, SkeletonError};
+pub use skeleton::{Joint, Skeleton, SkeletonError, SkeletonJsonError};
 
 /// Version of this crate, as declared in `Cargo.toml`.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");

@@ -13,6 +13,8 @@ categories = ["graphics", "multimedia", "game-development"]
 
 [dependencies]
 glam.workspace = true
+serde.workspace = true
+serde_json.workspace = true
 thiserror.workspace = true
 
 [dev-dependencies]

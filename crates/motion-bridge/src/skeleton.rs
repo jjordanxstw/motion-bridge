@@ -1,8 +1,10 @@
 //! Joint hierarchies with rest-pose offsets.
 
 use std::collections::HashMap;
+use std::fmt::Write as _;
 
 use glam::DVec3;
+use serde::Deserialize;
 use thiserror::Error;
 
 /// A joint in a [`Skeleton`].
@@ -165,6 +167,131 @@ impl Skeleton {
     pub fn into_joints(self) -> Vec<Joint> {
         self.joints
     }
+
+    /// Parses a skeleton from JSON.
+    ///
+    /// The document lists the joints, root first, with every parent before
+    /// its children. Parents are given by name, and offsets are in meters:
+    ///
+    /// ```json
+    /// {
+    ///   "joints": [
+    ///     { "name": "hips", "parent": null, "offset": [0.0, 0.0, 0.0] },
+    ///     { "name": "spine", "parent": "hips", "offset": [0.0, 0.1, 0.0] }
+    ///   ]
+    /// }
+    /// ```
+    ///
+    /// The root's `parent` may be `null` or left out. Unknown fields are
+    /// rejected to catch typos.
+    ///
+    /// # Errors
+    ///
+    /// Returns a [`SkeletonJsonError`] if the text is not valid JSON in this
+    /// shape, if a parent name is unknown, or if the joints do not form a
+    /// valid [`Skeleton`].
+    ///
+    /// # Example
+    ///
+    /// ```
+    /// use motion_bridge::Skeleton;
+    ///
+    /// let skeleton = Skeleton::from_json(
+    ///     r#"{"joints": [
+    ///         {"name": "hips", "offset": [0, 0, 0]},
+    ///         {"name": "spine", "parent": "hips", "offset": [0, 0.1, 0]}
+    ///     ]}"#,
+    /// )?;
+    /// assert_eq!(skeleton.joints()[1].parent, Some(0));
+    /// # Ok::<(), motion_bridge::SkeletonJsonError>(())
+    /// ```
+    pub fn from_json(json: &str) -> Result<Self, SkeletonJsonError> {
+        let file: SkeletonFile = serde_json::from_str(json)
+            .map_err(|error| SkeletonJsonError::Parse(error.to_string()))?;
+        let mut joints = Vec::with_capacity(file.joints.len());
+        for (index, entry) in file.joints.iter().enumerate() {
+            let parent = match &entry.parent {
+                None => None,
+                Some(parent_name) => Some(
+                    file.joints
+                        .iter()
+                        .position(|other| &other.name == parent_name)
+                        .ok_or_else(|| SkeletonJsonError::UnknownParent {
+                            index,
+                            name: entry.name.clone(),
+                            parent: parent_name.clone(),
+                        })?,
+                ),
+            };
+            joints.push(Joint::new(
+                entry.name.clone(),
+                parent,
+                DVec3::from_array(entry.offset),
+            ));
+        }
+        Ok(Self::new(joints)?)
+    }
+
+    /// Serializes the skeleton to JSON in the format read by
+    /// [`Skeleton::from_json`], one joint per line.
+    #[must_use]
+    pub fn to_json(&self) -> String {
+        let mut json = String::from(
+            "{
+  \"joints\": [
+",
+        );
+        for (index, joint) in self.joints.iter().enumerate() {
+            let parent = joint.parent.map_or_else(
+                || "null".to_owned(),
+                |parent| json_string(&self.joints[parent].name),
+            );
+            let [x, y, z] = joint.offset.to_array().map(json_number);
+            let separator = if index + 1 < self.joints.len() {
+                ","
+            } else {
+                ""
+            };
+            // Writing to a String cannot fail.
+            let _ = writeln!(
+                json,
+                "    {{ \"name\": {}, \"parent\": {parent}, \"offset\": [{x}, {y}, {z}] }}{separator}",
+                json_string(&joint.name),
+            );
+        }
+        json.push_str(
+            "  ]
+}
+",
+        );
+        json
+    }
+}
+
+/// The JSON document read by [`Skeleton::from_json`].
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct SkeletonFile {
+    joints: Vec<JointEntry>,
+}
+
+/// One joint in a [`SkeletonFile`].
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct JointEntry {
+    name: String,
+    #[serde(default)]
+    parent: Option<String>,
+    offset: [f64; 3],
+}
+
+fn json_string(value: &str) -> String {
+    serde_json::Value::from(value).to_string()
+}
+
+fn json_number(value: f64) -> String {
+    // Offsets are finite, which serde_json always formats as a number.
+    serde_json::Value::from(value).to_string()
 }
 
 /// The ways in which a list of joints can fail to form a [`Skeleton`].
@@ -224,4 +351,26 @@ pub enum SkeletonError {
         /// Name of the joint.
         name: String,
     },
+}
+
+/// The ways in which [`Skeleton::from_json`] can fail.
+#[derive(Debug, Clone, PartialEq, Eq, Error)]
+#[non_exhaustive]
+pub enum SkeletonJsonError {
+    /// The text is not valid JSON, or does not have the expected fields.
+    #[error("invalid skeleton JSON: {0}")]
+    Parse(String),
+    /// A joint names a parent that is not in the skeleton.
+    #[error("joint {index} (`{name}`) has unknown parent `{parent}`")]
+    UnknownParent {
+        /// Index of the joint.
+        index: usize,
+        /// Name of the joint.
+        name: String,
+        /// The parent name that was not found.
+        parent: String,
+    },
+    /// The joints do not form a valid skeleton.
+    #[error(transparent)]
+    Invalid(#[from] SkeletonError),
 }
