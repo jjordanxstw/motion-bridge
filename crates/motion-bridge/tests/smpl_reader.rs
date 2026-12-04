@@ -406,6 +406,7 @@ fn rejects_a_skeleton_that_does_not_match_the_layout() {
     let params = SmplParams::new(vec![0.0; 66], 22, None, None).unwrap();
 
     let mut wrong_count = options();
+    wrong_count.layout = Some(SmplLayout::Body22);
     wrong_count.skeleton = Some(SmplLayout::Smpl24.default_skeleton());
     assert_eq!(
         params.to_clip(&wrong_count).unwrap_err().to_string(),

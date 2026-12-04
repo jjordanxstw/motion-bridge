@@ -230,8 +230,8 @@ impl SmplParams {
     }
 
     /// Returns the layout that [`SmplParams::to_clip`] uses when the options
-    /// do not choose one: [`SmplLayout::Smpl24`] for 24 joints and
-    /// [`SmplLayout::Body22`] otherwise.
+    /// choose neither a layout nor a skeleton: [`SmplLayout::Smpl24`] for 24
+    /// joints and [`SmplLayout::Body22`] otherwise.
     #[must_use]
     pub fn natural_layout(&self) -> SmplLayout {
         if self.joint_count == 24 {
@@ -249,7 +249,13 @@ impl SmplParams {
     /// the data does not have, if the skeleton does not match the layout, or
     /// if the frame rate is invalid.
     pub fn to_clip(&self, options: &SmplOptions) -> Result<MotionClip, SmplError> {
-        let layout = options.layout.unwrap_or_else(|| self.natural_layout());
+        let layout = options
+            .layout
+            .or_else(|| {
+                let skeleton = options.skeleton.as_ref()?;
+                SmplLayout::from_joint_count(skeleton.joint_count())
+            })
+            .unwrap_or_else(|| self.natural_layout());
         if layout == SmplLayout::Smpl24 && self.joint_count != 24 {
             return Err(SmplError::LayoutMismatch {
                 layout,
@@ -298,8 +304,9 @@ impl SmplParams {
 #[derive(Debug, Clone, Default)]
 #[non_exhaustive]
 pub struct SmplOptions {
-    /// The joints to keep. `None` keeps all 24 SMPL joints when the data has
-    /// them and the 22 body joints otherwise.
+    /// The joints to keep. `None` follows the joint count of
+    /// [`SmplOptions::skeleton`] if one is given; otherwise it keeps all 24
+    /// SMPL joints when the data has them and the 22 body joints if not.
     pub layout: Option<SmplLayout>,
     /// The frame rate, overriding the one in the file. Without either,
     /// [`DEFAULT_FPS`] is used.
