@@ -82,9 +82,17 @@ meters.
 | `motion-bridge-py` | Python bindings (PyO3, maturin) | *(planned, Phase 4)* |
 | `motion-bridge-wasm` | WebAssembly bindings and browser previewer | *(planned, Phase 5)* |
 
-The core crate uses `glam` in double precision for vector and quaternion
-math ([ADR 0004](adr/0004-glam-double-precision-math.md)). Other
-dependencies are chosen when their phase starts.
+Dependencies of the core crate, all pure Rust:
+
+| Crate | Used for | Decision |
+|---|---|---|
+| `glam` | Vector, quaternion and matrix math in double precision | [ADR 0004](adr/0004-glam-double-precision-math.md) |
+| `zip` | Opening `.npz` archives (deflate only, pure-Rust backend) | [ADR 0006](adr/0006-built-in-numpy-reader.md) |
+| `serde`, `serde_json` | Skeleton definitions in JSON | |
+| `thiserror` | Error types | |
+
+`.npy` arrays are parsed by a small built-in reader in `motion_bridge::npy`
+rather than a NumPy crate ([ADR 0006](adr/0006-built-in-numpy-reader.md)).
 
 ## Rotation math
 
@@ -100,6 +108,7 @@ across frames so that animation curves have no jumps.
 | Kind | What it checks |
 |---|---|
 | Unit tests | Rotation conversions, skeleton traversal, format parsing |
+| Reference files | The NumPy reader reads files written by NumPy itself (`scripts/generate_npy_fixtures.py`) |
 | Property tests | Conversions round-trip within tolerance for random rotations (`proptest`) |
 | Golden files *(planned)* | Writers produce byte-for-byte stable output for known clips |
 | Round trips *(planned)* | Write BVH, read it back, compare with the original clip |

@@ -23,3 +23,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Skeleton definitions in JSON (`Skeleton::from_json`, `Skeleton::to_json`).
 - SMPL joint layouts (24 joints, and the 22-joint body subset) with an
   approximate, hand-authored default skeleton.
+- NumPy reader for numeric `.npy` arrays and `.npz` archives, in pure Rust.

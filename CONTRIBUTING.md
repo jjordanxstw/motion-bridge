@@ -69,6 +69,18 @@ cargo test --workspace
 cargo doc --workspace --no-deps
 ```
 
+## Test fixtures
+
+Small NumPy files under `crates/motion-bridge/tests/fixtures/numpy` are
+written by NumPy itself, so that the reader is checked against the real
+format. To regenerate them, install `numpy` and run:
+
+```bash
+python scripts/generate_npy_fixtures.py
+```
+
+Keep fixtures tiny and never commit real motion data or SMPL model files.
+
 ## Definition of done
 
 - [ ] Tests cover the change, in their own `test:` commit

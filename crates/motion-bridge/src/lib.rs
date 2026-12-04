@@ -14,8 +14,8 @@
 //!   the local rotation of every joint per frame.
 //!
 //! The [`rotation`] module converts between quaternions and the rotation
-//! encodings used by motion formats, and the [`smpl`] module describes the
-//! SMPL joint layouts.
+//! encodings used by motion formats, the [`smpl`] module describes the
+//! SMPL joint layouts, and the [`npy`] module reads NumPy files.
 //!
 //! # Conventions
 //!
@@ -29,6 +29,7 @@
 pub use glam;
 
 mod clip;
+pub mod npy;
 pub mod rotation;
 mod skeleton;
 pub mod smpl;

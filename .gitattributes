@@ -5,3 +5,7 @@
 *.bat text eol=crlf
 *.cmd text eol=crlf
 *.ps1 text eol=crlf
+
+# Binary test fixtures.
+*.npy binary
+*.npz binary

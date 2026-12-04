@@ -17,6 +17,7 @@ glam = "0.34"
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["float_roundtrip"] }
 thiserror = "2"
+zip = { version = "7.3", default-features = false, features = ["deflate-flate2-zlib-rs"] }
 proptest = { version = "1.11", default-features = false, features = ["std"] }
 
 [workspace.lints.rust]
