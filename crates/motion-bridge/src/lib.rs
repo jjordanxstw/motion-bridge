@@ -7,8 +7,11 @@
 //!
 //! # Overview
 //!
-//! Every reader produces, and every writer consumes, one canonical form,
-//! starting with a [`Skeleton`]: joint names, parents and rest-pose offsets.
+//! Every reader produces, and every writer consumes, one canonical form:
+//!
+//! - a [`Skeleton`]: joint names, parents and rest-pose offsets;
+//! - a [`MotionClip`]: the frame rate, the root translation per frame and
+//!   the local rotation of every joint per frame.
 //!
 //! The [`rotation`] module converts between quaternions and the rotation
 //! encodings used by motion formats.
@@ -24,9 +27,11 @@
 
 pub use glam;
 
+mod clip;
 pub mod rotation;
 mod skeleton;
 
+pub use clip::{ClipError, MotionClip};
 pub use skeleton::{Joint, Skeleton, SkeletonError};
 
 /// Version of this crate, as declared in `Cargo.toml`.
