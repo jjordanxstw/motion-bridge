@@ -164,6 +164,11 @@ product in that order: `ZXY` means `R = R_Z * R_X * R_Y`, which matches BVH
 channel lists. Helpers keep Euler angles and quaternion signs continuous
 across frames so that animation curves have no jumps.
 
+Two helpers serve inverse kinematics: `swing_twist` splits a rotation into
+a twist about an axis and a swing that tilts the axis, and `align_vectors`
+finds the rotation that best maps one set of vectors onto another, in the
+least-squares sense, with Horn's closed-form quaternion method.
+
 ## Testing strategy
 
 | Kind | What it checks |

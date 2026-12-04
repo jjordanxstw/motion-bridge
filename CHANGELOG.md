@@ -44,3 +44,5 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   procedural walk cycle.
 - CI job that checks generated GLB files with the Khronos glTF Validator
   (2.0.0-dev.3.10), plus Dependabot updates for it.
+- `rotation::align_vectors`, the rotation that best maps one set of vectors
+  onto another (Horn's method), and `rotation::swing_twist`.
