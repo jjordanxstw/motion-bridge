@@ -11,7 +11,7 @@
 *.npz
 *.npy
 *.pkl
-!/tests/fixtures/**
+!**/tests/fixtures/**
 
 # OS and editor files
 .DS_Store
