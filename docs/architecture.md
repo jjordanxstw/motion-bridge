@@ -40,8 +40,8 @@ format-to-format converter.
 Today the SMPL and joint-position readers and the BVH and glTF writers
 exist. Up-axis and unit changes currently
 happen inside the reader (`SmplOptions::up_axis`) and writer
-(`BvhOptions::unit`); resampling and retargeting as separate transforms are
-*(planned)*.
+(`BvhOptions::unit`). Renaming joints for common rigs is a separate
+transform (`retarget`); resampling is *(planned)*.
 
 ## Canonical representation
 
@@ -148,6 +148,24 @@ skeleton ([ADR 0010](adr/0010-rotations-from-joint-positions.md)):
   input. Data from a rigid skeleton is reproduced exactly; generated data,
   whose bone lengths vary, shows a small error.
 
+## Joint renaming
+
+Retargeting tools match bones by name, and rarely recognize SMPL names.
+`retarget::JointMap` renames the joints of a skeleton or clip without
+changing offsets, tree or motion
+([ADR 0011](adr/0011-joint-renaming-for-common-rigs.md)):
+
+- `RigNaming::Mixamo` and `RigNaming::Unreal` map the 24 SMPL names to
+  Mixamo names (`Hips`, `LeftUpLeg`, ...) and Unreal Engine 4 mannequin
+  names (`pelvis`, `thigh_l`, ...);
+- other maps are read from JSON, `{"joints": {"pelvis": "Hips"}}`, with
+  checks for empty and repeated names and for maps that match none of the
+  skeleton's joints.
+
+The CLI applies a map between reading and writing (`--joint-names`,
+`--joint-map`), and `motion-bridge joint-map` prints a built-in map as a
+template.
+
 ## Writers
 
 ### BVH
@@ -186,7 +204,7 @@ conversion is needed. Values are stored as 32-bit floats.
 | Crate | Purpose | Status |
 |---|---|---|
 | `motion-bridge` | Core types, rotation math, inverse kinematics, readers and writers | SMPL and joint-position readers, BVH and GLB writers done |
-| `motion-bridge-cli` | `motion-bridge` command-line tool: `convert`, `skeleton` | SMPL and joint positions to BVH and GLB done |
+| `motion-bridge-cli` | `motion-bridge` command-line tool: `convert`, `skeleton`, `joint-map` | SMPL and joint positions to BVH and GLB, joint renaming done |
 | `motion-bridge-py` | Python bindings (PyO3, maturin) | *(planned, Phase 4)* |
 | `motion-bridge-wasm` | WebAssembly bindings and browser previewer | *(planned, Phase 5)* |
 

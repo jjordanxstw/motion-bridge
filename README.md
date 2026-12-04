@@ -69,9 +69,20 @@ neck and turning the forearms and feet cannot be recovered from 22 joints.
 See [ADR 0010](docs/adr/0010-rotations-from-joint-positions.md) for the
 details and `--twist` and `--bone-lengths` for the alternatives.
 
+Rename joints so that retargeting tools recognize them, with the Mixamo or
+Unreal Engine mannequin names or with your own map:
+
+```bash
+motion-bridge convert walk.npz -o walk.glb --joint-names mixamo
+
+# Start from a built-in map and edit it
+motion-bridge joint-map --names unreal -o names.json
+motion-bridge convert dance.npy --from joints -o dance.bvh --joint-map names.json
+```
+
 Run `motion-bridge convert --help` for all options: frame rate, joint
-layout, up axis, skeleton, for joint positions the bone lengths and twist,
-and for BVH the rotation order, units and precision.
+layout, up axis, skeleton, joint names, for joint positions the bone
+lengths and twist, and for BVH the rotation order, units and precision.
 
 From Rust:
 
