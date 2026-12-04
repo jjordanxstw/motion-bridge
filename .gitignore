@@ -1,0 +1,20 @@
+# Build output
+/target/
+
+# Generated test and benchmark artifacts
+*.profraw
+*.profdata
+/tests/output/
+
+# Local motion samples (do not commit model outputs or licensed body models)
+/samples/
+*.npz
+*.npy
+*.pkl
+!/tests/fixtures/**
+
+# OS and editor files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
