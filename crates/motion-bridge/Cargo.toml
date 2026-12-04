@@ -14,5 +14,8 @@ categories = ["graphics", "multimedia", "game-development"]
 [dependencies]
 glam.workspace = true
 
+[dev-dependencies]
+proptest.workspace = true
+
 [lints]
 workspace = true
