@@ -100,9 +100,14 @@ See [docs/architecture.md](docs/architecture.md) for the design and
 
 ## A note on SMPL
 
-motion-bridge does not include SMPL body model files. Those models are
-distributed by the Max Planck Institute under their own license. When a body
-model is needed, you point the tool at your own copy.
+motion-bridge does not include SMPL body model files or any data derived
+from them. Those models are distributed by the Max Planck Institute under
+their own license. Only the joint names and the kinematic tree are built in.
+
+Bone lengths come from a hand-authored default skeleton that is
+**approximate**: plausible human proportions, not the exact SMPL ones. When
+proportions matter, supply your own skeleton as a JSON file, for example one
+you computed from your own copy of the SMPL model.
 
 ## License
 

@@ -14,6 +14,8 @@ authors = ["jjordanxstw"]
 motion-bridge = { path = "crates/motion-bridge", version = "0.1.0" }
 clap = { version = "4", features = ["derive"] }
 glam = "0.34"
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["float_roundtrip"] }
 thiserror = "2"
 proptest = { version = "1.11", default-features = false, features = ["std"] }
 

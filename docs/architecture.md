@@ -52,6 +52,27 @@ Described in
 - **Conventions:** right-handed, Y-up, meters. Readers and writers convert
   from and to each format's own conventions (up axis, units, Euler order).
 
+## SMPL layouts and skeletons
+
+The `smpl` module knows the SMPL joint names and kinematic tree for two
+layouts: all 24 SMPL joints, and the 22-joint body subset shared by SMPL-H,
+SMPL-X and HumanML3D. It contains no data from the SMPL body model
+([ADR 0005](adr/0005-smpl-rest-offsets-without-the-body-model.md)). Rest
+offsets come from an approximate, hand-authored default skeleton or from a
+skeleton definition in JSON:
+
+```json
+{
+  "joints": [
+    { "name": "pelvis", "parent": null, "offset": [0.0, 0.0, 0.0] },
+    { "name": "left_hip", "parent": "pelvis", "offset": [0.09, -0.08, 0.0] }
+  ]
+}
+```
+
+Joints are listed root first, parents are given by name and offsets are in
+meters.
+
 ## Crates
 
 | Crate | Purpose | Status |

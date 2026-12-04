@@ -14,7 +14,8 @@
 //!   the local rotation of every joint per frame.
 //!
 //! The [`rotation`] module converts between quaternions and the rotation
-//! encodings used by motion formats.
+//! encodings used by motion formats, and the [`smpl`] module describes the
+//! SMPL joint layouts.
 //!
 //! # Conventions
 //!
@@ -30,9 +31,10 @@ pub use glam;
 mod clip;
 pub mod rotation;
 mod skeleton;
+pub mod smpl;
 
 pub use clip::{ClipError, MotionClip};
-pub use skeleton::{Joint, Skeleton, SkeletonError};
+pub use skeleton::{Joint, Skeleton, SkeletonError, SkeletonJsonError};
 
 /// Version of this crate, as declared in `Cargo.toml`.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
