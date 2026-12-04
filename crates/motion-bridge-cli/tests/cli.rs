@@ -452,3 +452,261 @@ fn rejects_bvh_options_for_glb_output() {
         assert!(!directory.join("walk.glb").exists());
     }
 }
+
+/// World positions of every joint in every frame of a short motion on
+/// `skeleton`: the left leg swings forward with the knee bent, and the
+/// body moves along +Z.
+fn joint_positions(skeleton: &Skeleton, frames: usize) -> Vec<f64> {
+    use motion_bridge::MotionClip;
+    use motion_bridge::glam::{DQuat, DVec3};
+
+    let joints = skeleton.joint_count();
+    let mut rotations = vec![DQuat::IDENTITY; frames * joints];
+    let mut translations = Vec::new();
+    for frame in 0..frames {
+        #[allow(clippy::cast_precision_loss)]
+        let t = frame as f64 / frames as f64;
+        if joints > 4 {
+            rotations[frame * joints + 1] = DQuat::from_rotation_x(-0.8 * t);
+            rotations[frame * joints + 4] = DQuat::from_rotation_x(1.0 * t);
+        }
+        translations.push(DVec3::new(0.0, 0.9, 0.5 * t));
+    }
+    let clip = MotionClip::new(skeleton.clone(), 30.0, translations, rotations).unwrap();
+    (0..frames)
+        .flat_map(|frame| clip.joint_positions(frame))
+        .flat_map(|p| p.to_array())
+        .collect()
+}
+
+/// Writes `name`: `frames` frames of 22-joint positions on `skeleton`.
+fn write_joints(directory: &Path, name: &str, skeleton: &Skeleton, frames: usize) {
+    let joints = skeleton.joint_count();
+    let data = joint_positions(skeleton, frames);
+    fs::write(directory.join(name), npy(&[frames, joints, 3], &data)).unwrap();
+}
+
+#[test]
+fn converts_joint_positions_to_bvh() {
+    let directory = scratch("converts_joint_positions_to_bvh");
+    write_joints(
+        &directory,
+        "dance.npy",
+        &SmplLayout::Body22.default_skeleton(),
+        4,
+    );
+    let args = [
+        "convert",
+        "dance.npy",
+        "--from",
+        "joints",
+        "-o",
+        "dance.bvh",
+    ];
+    let output = run(&args, &directory);
+    assert!(output.status.success(), "{}", stderr(&output));
+
+    let bvh = fs::read_to_string(directory.join("dance.bvh")).unwrap();
+    assert!(bvh.starts_with("HIERARCHY\nROOT pelvis\n"));
+    assert_eq!(count_joints(&bvh), 22);
+    assert!(bvh.contains("\nFrames: 4\nFrame Time: 0.05\n"));
+    // The pelvis starts 0.9 m up, written in centimeters, unrotated.
+    assert_eq!(&first_frame(&bvh)[..6], [0.0, 90.0, 0.0, 0.0, 0.0, 0.0]);
+
+    let message = stderr(&output);
+    let lines: Vec<&str> = message.lines().collect();
+    assert_eq!(lines.len(), 3, "{message}");
+    assert_eq!(
+        lines[0],
+        "note: `dance.npy` has no frame rate; assumed 20 fps (set it with --fps)"
+    );
+    assert_eq!(lines[1], "wrote `dance.bvh`: 4 frames at 20 fps, 22 joints");
+    assert!(
+        lines[2].starts_with("position error: mean 0.0 mm, max 0.0 mm (joint `"),
+        "{message}"
+    );
+}
+
+#[test]
+fn converts_joint_positions_to_glb() {
+    let directory = scratch("converts_joint_positions_to_glb");
+    write_joints(
+        &directory,
+        "dance.npy",
+        &SmplLayout::Smpl24.default_skeleton(),
+        3,
+    );
+    let args = [
+        "convert",
+        "dance.npy",
+        "--from",
+        "joints",
+        "--to",
+        "glb",
+        "-q",
+    ];
+    let output = run(&args, &directory);
+    assert!(output.status.success(), "{}", stderr(&output));
+    assert_eq!(stderr(&output), "");
+    let glb = fs::read(directory.join("dance.glb")).unwrap();
+    assert_eq!(&glb[..4], b"glTF");
+    let json_length = u32::from_le_bytes(glb[12..16].try_into().unwrap()) as usize;
+    let json = String::from_utf8(glb[20..20 + json_length].to_vec()).unwrap();
+    assert_eq!(json.matches(r#""path":"rotation""#).count(), 24);
+}
+
+#[test]
+fn joint_positions_need_a_known_layout() {
+    let directory = scratch("joint_positions_need_a_known_layout");
+    // 22 body joints followed by 30 more, as in SMPL-H output.
+    let body = joint_positions(&SmplLayout::Body22.default_skeleton(), 2);
+    let mut data = Vec::new();
+    for frame in body.chunks_exact(66) {
+        data.extend_from_slice(frame);
+        data.extend(std::iter::repeat_n(0.0, 90));
+    }
+    fs::write(directory.join("hands.npy"), npy(&[2, 52, 3], &data)).unwrap();
+
+    let args = ["convert", "hands.npy", "--from", "joints", "-o", "a.bvh"];
+    let output = run(&args, &directory);
+    assert_eq!(output.status.code(), Some(1));
+    let message = stderr(&output);
+    assert!(
+        message.starts_with(
+            "error: failed to convert `hands.npy`\n  caused by: 52 joints per frame is not a known layout"
+        ),
+        "{message}"
+    );
+
+    let output = run(&[&args[..], &["--layout", "body22"]].concat(), &directory);
+    assert!(output.status.success(), "{}", stderr(&output));
+    let bvh = fs::read_to_string(directory.join("a.bvh")).unwrap();
+    assert_eq!(count_joints(&bvh), 22);
+}
+
+#[test]
+fn reports_unreadable_joint_positions() {
+    let directory = scratch("reports_unreadable_joint_positions");
+    fs::write(directory.join("motion.npy"), npy(&[22, 3, 5], &[0.0; 330])).unwrap();
+    let output = run(
+        &["convert", "motion.npy", "--from", "joints", "-o", "a.bvh"],
+        &directory,
+    );
+    assert_eq!(output.status.code(), Some(1));
+    let message = stderr(&output);
+    assert!(
+        message.starts_with(
+            "error: failed to read joint positions from `motion.npy`\n  caused by: \
+             `array` has shape [22, 3, 5], which looks like [joints, 3, frames]"
+        ),
+        "{message}"
+    );
+}
+
+#[test]
+fn rejects_joint_options_for_smpl_input() {
+    let directory = scratch("rejects_joint_options_for_smpl_input");
+    write_walk(&directory);
+    for (flag, value) in [("--bone-lengths", "skeleton"), ("--twist", "minimal")] {
+        let output = run(
+            &["convert", "walk.npz", "-o", "walk.bvh", flag, value],
+            &directory,
+        );
+        assert_eq!(output.status.code(), Some(1), "{flag}");
+        assert_eq!(
+            stderr(&output),
+            format!("error: {flag} only applies to joint positions (--from joints)\n")
+        );
+    }
+}
+
+#[test]
+fn applies_bone_length_and_twist_options() {
+    let directory = scratch("applies_bone_length_and_twist_options");
+    // Positions of a body 20% taller than the default skeleton.
+    let joints = SmplLayout::Body22
+        .default_skeleton()
+        .into_joints()
+        .into_iter()
+        .map(|mut joint| {
+            joint.offset *= 1.2;
+            joint
+        })
+        .collect();
+    let taller = Skeleton::new(joints).unwrap();
+    write_joints(&directory, "tall.npy", &taller, 3);
+    let base = ["convert", "tall.npy", "--from", "joints", "-o", "tall.bvh"];
+
+    let output = run(
+        &[&base[..], &["--twist", "minimal", "--fps", "30"]].concat(),
+        &directory,
+    );
+    assert!(output.status.success(), "{}", stderr(&output));
+    assert!(stderr(&output).contains("position error: mean 0.0 mm, max 0.0 mm"));
+    let bvh = fs::read_to_string(directory.join("tall.bvh")).unwrap();
+    // The measured thigh is 20% longer than the default 40 cm.
+    assert!(
+        bvh.contains("JOINT left_knee\n    {\n      OFFSET 0.000000 -48.000000 0.000000\n"),
+        "{bvh}"
+    );
+
+    let output = run(
+        &[&base[..], &["--bone-lengths", "skeleton", "--fps", "30"]].concat(),
+        &directory,
+    );
+    assert!(output.status.success(), "{}", stderr(&output));
+    let message = stderr(&output);
+    assert!(
+        message.contains("note: the input's bone lengths vary"),
+        "{message}"
+    );
+    let bvh = fs::read_to_string(directory.join("tall.bvh")).unwrap();
+    assert!(
+        bvh.contains("JOINT left_knee\n    {\n      OFFSET 0.000000 -40.000000 0.000000\n"),
+        "{bvh}"
+    );
+}
+
+#[test]
+fn reads_joint_positions_with_any_skeleton() {
+    let directory = scratch("reads_joint_positions_with_any_skeleton");
+    let skeleton = Skeleton::from_json(
+        r#"{"joints": [
+            {"name": "Hips", "offset": [0, 0, 0]},
+            {"name": "Spine", "parent": "Hips", "offset": [0, 0.3, 0]},
+            {"name": "Head", "parent": "Spine", "offset": [0, 0.3, 0]}
+        ]}"#,
+    )
+    .unwrap();
+    fs::write(directory.join("rig.json"), skeleton.to_json()).unwrap();
+    write_joints(&directory, "rig.npy", &skeleton, 2);
+    let output = run(
+        &[
+            "convert",
+            "rig.npy",
+            "--from",
+            "joints",
+            "--skeleton",
+            "rig.json",
+            "-o",
+            "rig.bvh",
+        ],
+        &directory,
+    );
+    assert!(output.status.success(), "{}", stderr(&output));
+    let bvh = fs::read_to_string(directory.join("rig.bvh")).unwrap();
+    assert!(bvh.starts_with("HIERARCHY\nROOT Hips\n"));
+    assert_eq!(count_joints(&bvh), 3);
+}
+
+#[test]
+fn convert_help_mentions_joint_positions() {
+    let output = motion_bridge()
+        .args(["convert", "--help"])
+        .output()
+        .unwrap();
+    let text = stdout(&output);
+    for expected in ["joints", "--bone-lengths", "--twist"] {
+        assert!(text.contains(expected), "{expected}: {text}");
+    }
+}
