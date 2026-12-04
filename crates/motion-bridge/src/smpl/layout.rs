@@ -205,6 +205,36 @@ impl SmplLayout {
             Hinge::new(19, DVec3::Y), // right_elbow
         ]
     }
+
+    /// Explains why `skeleton` does not have the joints of this layout, or
+    /// returns `None` if it does: the same number of joints, with the same
+    /// parents. Names may differ.
+    pub(crate) fn skeleton_mismatch(self, skeleton: &Skeleton) -> Option<String> {
+        if skeleton.joint_count() != self.joint_count() {
+            return Some(format!(
+                "it has {} joints instead of {}",
+                skeleton.joint_count(),
+                self.joint_count()
+            ));
+        }
+        let parent_name = |parent: Option<usize>| {
+            parent.map_or_else(|| "none".to_owned(), |p| self.joint_names()[p].to_owned())
+        };
+        skeleton
+            .joints()
+            .iter()
+            .zip(self.parents())
+            .zip(self.joint_names())
+            .find(|((joint, expected), _)| joint.parent != **expected)
+            .map(|((joint, &expected), name)| {
+                format!(
+                    "joint `{}` (SMPL `{name}`) should have parent {}, but has {}",
+                    joint.name,
+                    parent_name(expected),
+                    parent_name(joint.parent),
+                )
+            })
+    }
 }
 
 impl fmt::Display for SmplLayout {
