@@ -9,9 +9,9 @@ actually use. motion-bridge is a Rust library and command-line tool that
 converts SMPL pose parameters and joint positions into **BVH** and
 **glTF/GLB**, with no Blender and no Python environment required.
 
-> **Status:** early development. SMPL parameters to BVH works today
-> ([Phase 1](#roadmap)); glTF output is next. The API may still change
-> before the first release.
+> **Status:** early development. SMPL parameters to BVH and GLB work
+> today ([Phases 1 and 2](#roadmap)). The API may still change before the
+> first release.
 
 ## Why
 
@@ -35,11 +35,12 @@ Install the command-line tool from the repository:
 cargo install --git https://github.com/jjordanxstw/motion-bridge motion-bridge-cli
 ```
 
-Convert SMPL-family pose parameters (`.npz` or `.npy`) to BVH:
+Convert SMPL-family pose parameters (`.npz` or `.npy`) to BVH or GLB:
 
 ```bash
-# SMPL or HumanML3D-style output (Y-up)
+# SMPL or HumanML3D-style output (Y-up); the extension picks the format
 motion-bridge convert walk.npz -o walk.bvh
+motion-bridge convert walk.npz -o walk.glb
 
 # AMASS data is Z-up; keep the 22 body joints and write meters
 motion-bridge convert amass.npz -o amass.bvh --up z --layout body22 --units m
@@ -49,23 +50,25 @@ motion-bridge skeleton --layout body22 -o skeleton.json
 motion-bridge convert walk.npz -o walk.bvh --skeleton skeleton.json
 ```
 
-Run `motion-bridge convert --help` for all options: frame rate, rotation
-order, units and precision.
+Run `motion-bridge convert --help` for all options: frame rate, joint
+layout, up axis, skeleton, and for BVH the rotation order, units and
+precision.
 
 From Rust:
 
 ```rust
 use motion_bridge::bvh::{self, BvhOptions};
+use motion_bridge::gltf::{self, GltfOptions};
 use motion_bridge::smpl::{self, SmplOptions};
 
 let clip = smpl::read_file("walk.npz", &SmplOptions::default())?;
 bvh::write_file(&clip, "walk.bvh", &BvhOptions::default())?;
+gltf::write_glb_file(&clip, "walk.glb", &GltfOptions::default())?;
 ```
 
 Planned for later phases:
 
 ```bash
-motion-bridge convert walk.npz -o walk.glb                    # Phase 2
 motion-bridge convert dance.npy --from joints -o dance.bvh    # Phase 3
 ```
 
@@ -84,7 +87,7 @@ clip.save("walk.glb")
 | Input | SMPL-family pose parameters (`.npz` / `.npy`) | Axis-angle joint rotations plus root translation, from SMPL tools, AMASS (SMPL-H, SMPL-X) and HumanML3D-style models | Available |
 | Input | Joint positions (`.npy`, shape `[frames, joints, 3]`) | For example HumanML3D-style 22-joint output; rotations are recovered with inverse kinematics | Phase 3 |
 | Output | BVH | Widely supported by animation tools | Available |
-| Output | glTF 2.0 / GLB | Skeleton and animation; opens in Blender, three.js, Unity and Unreal | Phase 2 |
+| Output | glTF 2.0 / GLB | Skeleton and animation; opens in Blender, three.js, Unity and Unreal | Available |
 
 ## Roadmap
 

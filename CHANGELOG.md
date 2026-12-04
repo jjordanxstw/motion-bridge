@@ -36,3 +36,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   units and precision, and clear error messages.
 - `motion-bridge skeleton` prints the default skeleton as JSON, as a
   starting point for `convert --skeleton`.
+- GLB writer (`gltf::to_glb`, `gltf::write_glb`, `gltf::write_glb_file`):
+  joints as nodes with a skin, and one animation with a root translation
+  channel and a rotation channel per joint.
+- `motion-bridge convert` writes `.glb` files.
+- `sample_files` example that writes sample BVH and GLB files from a
+  procedural walk cycle.

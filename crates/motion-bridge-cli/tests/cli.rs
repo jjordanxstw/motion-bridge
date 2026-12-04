@@ -176,7 +176,7 @@ fn needs_an_output_format() {
     assert_eq!(
         stderr(&output),
         "error: cannot tell the output format from `walk.txt`; \
-         pass --to or use a .bvh file name\n"
+         pass --to or use a .bvh or .glb file name\n"
     );
 
     let output = run(&["convert", "walk.npz"], &directory);
@@ -395,4 +395,60 @@ fn rejects_out_of_range_options() {
         "{}",
         stderr(&output)
     );
+}
+
+#[test]
+fn converts_smpl_to_glb() {
+    let directory = scratch("converts_smpl_to_glb");
+    write_walk(&directory);
+    let output = run(&["convert", "walk.npz", "-o", "walk.glb"], &directory);
+    assert!(output.status.success(), "{}", stderr(&output));
+    assert_eq!(
+        stderr(&output),
+        "wrote `walk.glb`: 3 frames at 30 fps, 24 joints\n"
+    );
+
+    let glb = fs::read(directory.join("walk.glb")).unwrap();
+    assert_eq!(&glb[..4], b"glTF");
+    let json_length = u32::from_le_bytes(glb[12..16].try_into().unwrap()) as usize;
+    let json = String::from_utf8(glb[20..20 + json_length].to_vec()).unwrap();
+    // The animation is named after the input file.
+    assert!(json.contains(r#""name":"walk""#), "{json}");
+    // One node per joint, a rotation channel per joint and one root
+    // translation channel.
+    assert_eq!(json.matches(r#""translation":"#).count(), 24);
+    assert_eq!(json.matches(r#""path":"rotation""#).count(), 24);
+    assert_eq!(json.matches(r#""path":"translation""#).count(), 1);
+}
+
+#[test]
+fn derives_a_glb_path_from_the_input() {
+    let directory = scratch("derives_a_glb_path_from_the_input");
+    write_walk(&directory);
+    let output = run(&["convert", "walk.npz", "--to", "glb", "-q"], &directory);
+    assert!(output.status.success(), "{}", stderr(&output));
+    assert!(directory.join("walk.glb").exists());
+}
+
+#[test]
+fn rejects_bvh_options_for_glb_output() {
+    let directory = scratch("rejects_bvh_options_for_glb_output");
+    write_walk(&directory);
+    let cases = [
+        ("--units", "m"),
+        ("--rotation-order", "xyz"),
+        ("--precision", "3"),
+    ];
+    for (flag, value) in cases {
+        let output = run(
+            &["convert", "walk.npz", "-o", "walk.glb", flag, value],
+            &directory,
+        );
+        assert_eq!(output.status.code(), Some(1), "{flag}");
+        assert_eq!(
+            stderr(&output),
+            format!("error: {flag} only applies to BVH output\n")
+        );
+        assert!(!directory.join("walk.glb").exists());
+    }
 }
