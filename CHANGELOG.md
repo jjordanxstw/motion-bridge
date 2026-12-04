@@ -11,7 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Cargo workspace with shared metadata and lints.
 - `motion-bridge` library crate skeleton.
-- `motion-bridge` command-line tool skeleton with `--help` and `--version`.
+- `motion-bridge` command-line tool with `--help` and `--version`.
 - CI for formatting, Clippy, tests on Linux, macOS and Windows, docs and the
   minimum supported Rust version (1.85), plus Dependabot.
 - README, architecture overview, decision records and contributing guide.
@@ -31,3 +31,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - BVH writer (`bvh::write`, `bvh::write_file`, `bvh::to_string`) with a
   configurable rotation order, length unit and precision, continuous Euler
   angles and deterministic output.
+- `motion-bridge convert` converts SMPL-family parameters to BVH, with
+  options for frame rate, joint layout, up axis, skeleton, rotation order,
+  units and precision, and clear error messages.
+- `motion-bridge skeleton` prints the default skeleton as JSON, as a
+  starting point for `convert --skeleton`.

@@ -12,6 +12,7 @@ authors = ["jjordanxstw"]
 
 [workspace.dependencies]
 motion-bridge = { path = "crates/motion-bridge", version = "0.1.0" }
+anyhow = "1"
 clap = { version = "4", features = ["derive"] }
 glam = "0.34"
 serde = { version = "1", features = ["derive"] }

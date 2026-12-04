@@ -37,6 +37,12 @@ Every reader produces the canonical form, and every writer consumes it. New
 formats are added by writing one reader or one writer, never a
 format-to-format converter.
 
+Today the SMPL reader and the BVH writer exist; the joint-position reader
+and the glTF writer are *(planned)*. Up-axis and unit changes currently
+happen inside the reader (`SmplOptions::up_axis`) and writer
+(`BvhOptions::unit`); resampling and retargeting as separate transforms are
+*(planned)*.
+
 ## Canonical representation
 
 Described in
@@ -117,8 +123,8 @@ recorded in [ADR 0007](adr/0007-bvh-output-conventions.md):
 
 | Crate | Purpose | Status |
 |---|---|---|
-| `motion-bridge` | Core types, rotation math, readers and writers | Core types and rotation math done; readers and writers in progress |
-| `motion-bridge-cli` | `motion-bridge` command-line tool | Skeleton |
+| `motion-bridge` | Core types, rotation math, readers and writers | SMPL reader and BVH writer done; glTF next |
+| `motion-bridge-cli` | `motion-bridge` command-line tool: `convert`, `skeleton` | SMPL to BVH done |
 | `motion-bridge-py` | Python bindings (PyO3, maturin) | *(planned, Phase 4)* |
 | `motion-bridge-wasm` | WebAssembly bindings and browser previewer | *(planned, Phase 5)* |
 
