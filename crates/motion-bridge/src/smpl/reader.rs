@@ -9,6 +9,7 @@ use thiserror::Error;
 
 use super::SmplLayout;
 use crate::npy::{NpyArray, NpyError, NpzArchive};
+use crate::numpy_input::{self, FPS_KEYS, NumpyFile, read_first};
 use crate::{ClipError, MotionClip, Skeleton, UpAxis, rotation};
 
 /// The frame rate assumed when neither the file nor the options give one:
@@ -26,8 +27,6 @@ const ROOT_KEYS: [&str; 2] = ["global_orient", "root_orient"];
 const BODY_KEYS: [&str; 2] = ["body_pose", "pose_body"];
 /// Array names that hold the root translation.
 const TRANSLATION_KEYS: [&str; 3] = ["trans", "transl", "smpl_trans"];
-/// Array names that hold the frame rate.
-const FPS_KEYS: [&str; 4] = ["mocap_framerate", "mocap_frame_rate", "fps", "frame_rate"];
 
 /// Joint counts that the reader accepts, and the models they come from.
 const SUPPORTED_JOINT_COUNTS: &str = "22 (body), 24 (SMPL), 52 (SMPL-H) or 55 (SMPL-X)";
@@ -137,17 +136,11 @@ impl SmplParams {
     ///
     /// Returns an [`SmplError`] if reading fails or the data does not
     /// contain valid parameters.
-    pub fn read<R: Read + Seek>(mut reader: R) -> Result<Self, SmplError> {
-        let mut signature = [0u8; 6];
-        let length = read_up_to(&mut reader, &mut signature)?;
-        reader.rewind()?;
-        let signature = &signature[..length];
-        if signature.starts_with(b"PK") {
-            Self::from_npz(&mut NpzArchive::new(reader)?)
-        } else if signature == b"\x93NUMPY" {
-            Self::from_npy(NpyArray::read(reader).map_err(pickle_hint)?)
-        } else {
-            Err(SmplError::UnknownFormat)
+    pub fn read<R: Read + Seek>(reader: R) -> Result<Self, SmplError> {
+        match NumpyFile::open(reader).map_err(open_error)? {
+            Some(NumpyFile::Archive(mut archive)) => Self::from_npz(&mut archive),
+            Some(NumpyFile::Array(array)) => Self::from_npy(array),
+            None => Err(SmplError::UnknownFormat),
         }
     }
 
@@ -366,7 +359,7 @@ pub enum SmplError {
     #[error(
         "no joint rotations found: expected an array named `poses`, `pose` or `smpl_poses`, \
          or `global_orient` with `body_pose`; the archive contains {}",
-        list_names(found)
+        numpy_input::list_names(found)
     )]
     MissingPoses {
         /// Names of the arrays in the archive.
@@ -445,50 +438,15 @@ pub enum SmplError {
     Clip(#[from] ClipError),
 }
 
-fn list_names(names: &[String]) -> String {
-    if names.is_empty() {
-        "no arrays".to_owned()
-    } else {
-        names
-            .iter()
-            .map(|name| format!("`{name}`"))
-            .collect::<Vec<_>>()
-            .join(", ")
-    }
-}
-
-/// Turns the "unsupported type `|O`" error into a hint about pickles.
-fn pickle_hint(error: NpyError) -> SmplError {
+/// Converts an error from opening a NumPy file, keeping I/O errors as
+/// [`SmplError::Io`] and turning the "unsupported type `|O`" error into a
+/// hint about pickles.
+fn open_error(error: NpyError) -> SmplError {
     match error {
-        NpyError::UnsupportedType(descr) if descr == "|O" => SmplError::Pickled,
+        NpyError::Io(error) => SmplError::Io(error),
+        error if numpy_input::is_pickle(&error) => SmplError::Pickled,
         other => SmplError::Npy(other),
     }
-}
-
-/// Fills as much of `buffer` as the reader allows and returns the number of
-/// bytes read.
-fn read_up_to(reader: &mut impl Read, buffer: &mut [u8]) -> std::io::Result<usize> {
-    let mut filled = 0;
-    while filled < buffer.len() {
-        match reader.read(&mut buffer[filled..])? {
-            0 => break,
-            n => filled += n,
-        }
-    }
-    Ok(filled)
-}
-
-/// Reads the first array in `names` that the archive contains.
-fn read_first<R: Read + Seek>(
-    archive: &mut NpzArchive<R>,
-    names: &[&'static str],
-) -> Result<Option<(&'static str, NpyArray)>, SmplError> {
-    for &name in names {
-        if let Some(array) = archive.read(name)? {
-            return Ok(Some((name, array)));
-        }
-    }
-    Ok(None)
 }
 
 /// Checks the shape of an array of rotations for all joints and returns its
@@ -562,10 +520,7 @@ fn translation_data(name: &str, array: NpyArray, frames: usize) -> Result<Vec<f6
 
 /// Reads a scalar, stored either with no dimensions or as one element.
 fn scalar(name: &str, array: &NpyArray) -> Result<f64, SmplError> {
-    match (array.shape(), array.data()) {
-        ([] | [1], [value]) => Ok(*value),
-        _ => Err(bad_shape(name, array, "expected a single number")),
-    }
+    numpy_input::scalar(array).ok_or_else(|| bad_shape(name, array, "expected a single number"))
 }
 
 fn bad_shape(name: &str, array: &NpyArray, expected: &'static str) -> SmplError {

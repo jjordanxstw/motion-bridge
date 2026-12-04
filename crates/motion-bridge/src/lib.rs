@@ -34,6 +34,7 @@ pub mod bvh;
 mod clip;
 pub mod gltf;
 pub mod npy;
+mod numpy_input;
 pub mod rotation;
 mod skeleton;
 pub mod smpl;
