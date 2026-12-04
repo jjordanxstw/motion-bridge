@@ -95,7 +95,7 @@ clip.save("walk.glb")
       macOS and Windows, MSRV check, docs
 - [x] **Phase 1 - Core and BVH:** skeleton and motion clip types, rotation
       math (axis-angle, quaternions, Euler), SMPL parameter reader, BVH writer
-- [ ] **Phase 2 - glTF:** GLB writer for skeleton and animation, checked with
+- [x] **Phase 2 - glTF:** GLB writer for skeleton and animation, checked with
       the Khronos glTF Validator in CI
 - [ ] **Phase 3 - Joint positions:** inverse kinematics to recover rotations
       from position-only output, retargeting to common rig naming
@@ -111,6 +111,8 @@ clip.save("walk.glb")
 crates/motion-bridge/       Library: motion types, readers and writers
 crates/motion-bridge-cli/   Command-line tool (binary name: motion-bridge)
 docs/                       Architecture overview and decision records
+scripts/                    Fixture generator (NumPy)
+tools/gltf-validator/       Runs the Khronos glTF Validator on sample files
 ```
 
 ## Development

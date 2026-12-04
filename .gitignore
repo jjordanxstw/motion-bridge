@@ -1,5 +1,6 @@
 # Build output
 /target/
+node_modules/
 
 # Generated test and benchmark artifacts
 *.profraw

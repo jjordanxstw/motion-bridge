@@ -73,3 +73,24 @@ jobs:
           toolchain: "1.85"
       - uses: Swatinem/rust-cache@v2
       - run: cargo check --workspace --all-targets --locked
+
+  gltf-validator:
+    name: glTF Validator
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: tools/gltf-validator/package-lock.json
+      # The validator version is pinned in tools/gltf-validator/package.json.
+      - name: Install the Khronos glTF Validator
+        run: npm ci --ignore-scripts
+        working-directory: tools/gltf-validator
+      - name: Write sample files
+        run: cargo run --locked -p motion-bridge --example sample_files -- "$RUNNER_TEMP/samples"
+      - name: Validate GLB files
+        run: node tools/gltf-validator/validate.mjs "$RUNNER_TEMP"/samples/*.glb

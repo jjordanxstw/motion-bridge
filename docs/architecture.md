@@ -173,5 +173,5 @@ across frames so that animation curves have no jumps.
 | Property tests | Conversions round-trip within tolerance for random rotations (`proptest`) |
 | Golden files | Writers produce byte-for-byte stable output for known clips |
 | Round trips | Write BVH, read it back with a test-only parser, compare with the original clip |
-| External validation *(planned)* | Khronos glTF Validator runs on generated GLB files in CI |
+| External validation | The Khronos glTF Validator checks generated GLB files in CI and fails on errors or warnings ([ADR 0009](adr/0009-gltf-validator-in-ci.md)) |
 | Benchmarks *(planned)* | `criterion` benchmarks for conversion throughput |

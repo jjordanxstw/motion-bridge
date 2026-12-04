@@ -69,6 +69,15 @@ cargo test --workspace
 cargo doc --workspace --no-deps
 ```
 
+To check GLB output with the Khronos glTF Validator, as CI does (needs
+Node.js):
+
+```bash
+npm ci --prefix tools/gltf-validator
+cargo run -p motion-bridge --example sample_files -- target/samples
+node tools/gltf-validator/validate.mjs target/samples/*.glb
+```
+
 ## Test fixtures
 
 Small NumPy files under `crates/motion-bridge/tests/fixtures/numpy` are
