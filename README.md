@@ -9,9 +9,9 @@ actually use. motion-bridge is a Rust library and command-line tool that
 converts SMPL pose parameters and joint positions into **BVH** and
 **glTF/GLB**, with no Blender and no Python environment required.
 
-> **Status:** early development. The workspace, CLI skeleton and CI are in
-> place; work starts at [Phase 1](#roadmap). Code samples below show the
-> planned API, which may change.
+> **Status:** early development. SMPL parameters to BVH works today
+> ([Phase 1](#roadmap)); glTF output is next. The API may still change
+> before the first release.
 
 ## Why
 
@@ -27,22 +27,50 @@ step:
 - **Usable everywhere.** A Rust crate, a CLI, Python bindings and a WebAssembly
   build for previewing animations in the browser (planned).
 
-## Planned usage
+## Usage
+
+Install the command-line tool from the repository:
 
 ```bash
-# Command line
-motion-bridge convert walk.npz --from smpl --to glb -o walk.glb
-motion-bridge convert dance.npy --from joints --skeleton humanml3d --to bvh -o dance.bvh
+cargo install --git https://github.com/jjordanxstw/motion-bridge motion-bridge-cli
 ```
 
+Convert SMPL-family pose parameters (`.npz` or `.npy`) to BVH:
+
+```bash
+# SMPL or HumanML3D-style output (Y-up)
+motion-bridge convert walk.npz -o walk.bvh
+
+# AMASS data is Z-up; keep the 22 body joints and write meters
+motion-bridge convert amass.npz -o amass.bvh --up z --layout body22 --units m
+
+# Use your own bone lengths: start from the default skeleton and edit it
+motion-bridge skeleton --layout body22 -o skeleton.json
+motion-bridge convert walk.npz -o walk.bvh --skeleton skeleton.json
+```
+
+Run `motion-bridge convert --help` for all options: frame rate, rotation
+order, units and precision.
+
+From Rust:
+
 ```rust
-// Rust
-let clip = motion_bridge::read::smpl("walk.npz")?;
-motion_bridge::write::glb(&clip, "walk.glb")?;
+use motion_bridge::bvh::{self, BvhOptions};
+use motion_bridge::smpl::{self, SmplOptions};
+
+let clip = smpl::read_file("walk.npz", &SmplOptions::default())?;
+bvh::write_file(&clip, "walk.bvh", &BvhOptions::default())?;
+```
+
+Planned for later phases:
+
+```bash
+motion-bridge convert walk.npz -o walk.glb                    # Phase 2
+motion-bridge convert dance.npy --from joints -o dance.bvh    # Phase 3
 ```
 
 ```python
-# Python (bindings planned for Phase 4)
+# Python (Phase 4)
 import motion_bridge
 
 clip = motion_bridge.from_smpl(poses, trans, fps=20)
@@ -51,18 +79,18 @@ clip.save("walk.glb")
 
 ## Formats
 
-| Direction | Format | Notes | Planned for |
+| Direction | Format | Notes | Status |
 |---|---|---|---|
-| Input | SMPL-family pose parameters (`.npz` / `.npy`) | Axis-angle joint rotations plus root translation | Phase 1 |
+| Input | SMPL-family pose parameters (`.npz` / `.npy`) | Axis-angle joint rotations plus root translation, from SMPL tools, AMASS (SMPL-H, SMPL-X) and HumanML3D-style models | Available |
 | Input | Joint positions (`.npy`, shape `[frames, joints, 3]`) | For example HumanML3D-style 22-joint output; rotations are recovered with inverse kinematics | Phase 3 |
-| Output | BVH | Widely supported by animation tools | Phase 1 |
+| Output | BVH | Widely supported by animation tools | Available |
 | Output | glTF 2.0 / GLB | Skeleton and animation; opens in Blender, three.js, Unity and Unreal | Phase 2 |
 
 ## Roadmap
 
 - [x] **Phase 0 - Foundations:** Cargo workspace, CLI skeleton, CI on Linux,
       macOS and Windows, MSRV check, docs
-- [ ] **Phase 1 - Core and BVH:** skeleton and motion clip types, rotation
+- [x] **Phase 1 - Core and BVH:** skeleton and motion clip types, rotation
       math (axis-angle, quaternions, Euler), SMPL parameter reader, BVH writer
 - [ ] **Phase 2 - glTF:** GLB writer for skeleton and animation, checked with
       the Khronos glTF Validator in CI
@@ -92,7 +120,7 @@ cargo build --workspace
 cargo test --workspace
 cargo fmt --all --check
 cargo clippy --workspace --all-targets -- -D warnings
-cargo run -p motion-bridge-cli -- --help
+cargo run -p motion-bridge-cli -- convert --help
 ```
 
 See [docs/architecture.md](docs/architecture.md) for the design and
