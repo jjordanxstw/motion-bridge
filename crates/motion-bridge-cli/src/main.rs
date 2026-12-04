@@ -56,8 +56,8 @@ struct ConvertArgs {
     #[arg(long)]
     fps: Option<f64>,
 
-    /// Joints to keep [default: smpl24 if the input has 24 joints, body22
-    /// otherwise].
+    /// Joints to keep [default: the joints of --skeleton if given, else
+    /// smpl24 if the input has 24 joints and body22 otherwise].
     #[arg(long, value_enum)]
     layout: Option<Layout>,
 
