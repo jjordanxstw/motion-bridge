@@ -58,16 +58,25 @@ Described in
 | `motion-bridge-py` | Python bindings (PyO3, maturin) | *(planned, Phase 4)* |
 | `motion-bridge-wasm` | WebAssembly bindings and browser previewer | *(planned, Phase 5)* |
 
-Candidate dependencies for the core crate: `glam` for vector and quaternion
-math, `npyz` for reading NumPy files, and `gltf-json` for writing glTF. Each
-will be confirmed when its phase starts.
+The core crate uses `glam` in double precision for vector and quaternion
+math ([ADR 0004](adr/0004-glam-double-precision-math.md)). Other
+dependencies are chosen when their phase starts.
+
+## Rotation math
+
+`motion_bridge::rotation` converts unit quaternions to and from axis-angle
+vectors (SMPL), rotation matrices and Euler angles (BVH). An Euler order
+lists the axes in the order the angles are stored, and the rotation is their
+product in that order: `ZXY` means `R = R_Z * R_X * R_Y`, which matches BVH
+channel lists. Helpers keep Euler angles and quaternion signs continuous
+across frames so that animation curves have no jumps.
 
 ## Testing strategy
 
 | Kind | What it checks |
 |---|---|
 | Unit tests | Rotation conversions, skeleton traversal, format parsing |
-| Property tests *(planned)* | Conversions round-trip within tolerance for random rotations (`proptest`) |
+| Property tests | Conversions round-trip within tolerance for random rotations (`proptest`) |
 | Golden files *(planned)* | Writers produce byte-for-byte stable output for known clips |
 | Round trips *(planned)* | Write BVH, read it back, compare with the original clip |
 | External validation *(planned)* | Khronos glTF Validator runs on generated GLB files in CI |

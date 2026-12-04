@@ -13,6 +13,8 @@ authors = ["jjordanxstw"]
 [workspace.dependencies]
 motion-bridge = { path = "crates/motion-bridge", version = "0.1.0" }
 clap = { version = "4", features = ["derive"] }
+glam = "0.34"
+proptest = { version = "1.11", default-features = false, features = ["std"] }
 
 [workspace.lints.rust]
 unsafe_code = "deny"
