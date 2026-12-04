@@ -59,4 +59,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   GLB, with `--bone-lengths` and `--twist` options, and reports the
   remaining position error.
 - The `sample_files` example also writes a walk recovered from joint
-  positions, which CI checks with the glTF Validator.
+  positions, and the same walk with Mixamo joint names, which CI checks
+  with the glTF Validator.
+- Joint renaming for common rigs (`retarget` module): `JointMap`, read from
+  JSON or built in for Mixamo and Unreal Engine mannequin names
+  (`RigNaming`).
+- `motion-bridge convert --joint-names` and `--joint-map` rename joints
+  before writing, and `motion-bridge joint-map` prints a built-in map.

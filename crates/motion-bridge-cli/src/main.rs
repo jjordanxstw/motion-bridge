@@ -10,6 +10,7 @@ use motion_bridge::bvh::{self, BvhOptions, LengthUnit};
 use motion_bridge::gltf::{self, GltfOptions};
 use motion_bridge::ik::{PositionError, TwistMode};
 use motion_bridge::joints::{BoneLengths, JointPositions, JointsOptions};
+use motion_bridge::retarget::{JointMap, RigNaming};
 use motion_bridge::rotation::EulerOrder;
 use motion_bridge::smpl::{DEFAULT_FPS, SmplLayout, SmplOptions, SmplParams};
 use motion_bridge::{MotionClip, Skeleton, UpAxis};
@@ -39,6 +40,12 @@ enum Command {
     /// Edit the offsets and pass the file to `convert --skeleton` to use
     /// your own proportions.
     Skeleton(SkeletonArgs),
+    /// Print a built-in joint map, from SMPL names to a rig's names, as
+    /// JSON.
+    ///
+    /// Edit the names and pass the file to `convert --joint-map` to rename
+    /// joints for another rig.
+    JointMap(JointMapArgs),
 }
 
 #[derive(Debug, Args)]
@@ -89,6 +96,16 @@ struct ConvertArgs {
     #[arg(long, value_enum)]
     twist: Option<Twist>,
 
+    /// Rename the joints to the names of a common rig, so that retargeting
+    /// tools match them.
+    #[arg(long, value_enum, conflicts_with = "joint_map")]
+    joint_names: Option<Naming>,
+
+    /// Rename the joints with a JSON joint map; `motion-bridge joint-map`
+    /// prints one to start from.
+    #[arg(long, value_name = "FILE")]
+    joint_map: Option<PathBuf>,
+
     /// Rotation channel order, for BVH output [default: zxy].
     #[arg(long, value_enum)]
     rotation_order: Option<RotationOrder>,
@@ -111,6 +128,17 @@ struct SkeletonArgs {
     /// The SMPL layout.
     #[arg(long, value_enum, default_value_t = Layout::Smpl24)]
     layout: Layout,
+
+    /// Write to this file instead of standard output.
+    #[arg(short, long)]
+    output: Option<PathBuf>,
+}
+
+#[derive(Debug, Args)]
+struct JointMapArgs {
+    /// The rig whose names the map uses.
+    #[arg(long, value_enum, default_value_t = Naming::Mixamo)]
+    names: Naming,
 
     /// Write to this file instead of standard output.
     #[arg(short, long)]
@@ -141,6 +169,23 @@ impl From<BoneLengthSource> for BoneLengths {
         match source {
             BoneLengthSource::Data => Self::FromData,
             BoneLengthSource::Skeleton => Self::FromSkeleton,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, ValueEnum)]
+enum Naming {
+    /// Adobe Mixamo names, such as `Hips` and `LeftUpLeg`.
+    Mixamo,
+    /// Unreal Engine mannequin names, such as `pelvis` and `thigh_l`.
+    Unreal,
+}
+
+impl From<Naming> for RigNaming {
+    fn from(naming: Naming) -> Self {
+        match naming {
+            Naming::Mixamo => Self::Mixamo,
+            Naming::Unreal => Self::Unreal,
         }
     }
 }
@@ -269,6 +314,7 @@ fn main() -> ExitCode {
     let result = match cli.command {
         Command::Convert(args) => convert(&args),
         Command::Skeleton(args) => print_skeleton(&args),
+        Command::JointMap(args) => print_joint_map(&args),
     };
     match result {
         Ok(()) => ExitCode::SUCCESS,
@@ -288,7 +334,7 @@ struct Converted {
     /// Whether the input file gave a frame rate.
     file_has_fps: bool,
     /// How far the clip's joints are from the input's joint positions.
-    position_error: Option<(PositionError, String)>,
+    position_error: Option<PositionError>,
 }
 
 fn convert(args: &ConvertArgs) -> Result<()> {
@@ -332,10 +378,11 @@ fn convert(args: &ConvertArgs) -> Result<()> {
         );
     }
 
-    let converted = match args.from {
+    let mut converted = match args.from {
         InputFormat::Smpl => read_smpl(args)?,
         InputFormat::Joints => read_joints(args)?,
     };
+    let unmatched = rename_joints(args, &mut converted.clip)?;
     let clip = &converted.clip;
 
     match format {
@@ -377,11 +424,43 @@ fn convert(args: &ConvertArgs) -> Result<()> {
             clip.fps(),
             clip.skeleton().joint_count()
         );
-        if let Some((error, joint)) = &converted.position_error {
-            print_position_error(error, joint);
+        if let Some(error) = &converted.position_error {
+            print_position_error(error, &clip.skeleton().joints()[error.max_joint].name);
+        }
+        if !unmatched.is_empty() {
+            let names: Vec<String> = unmatched.iter().map(|name| format!("`{name}`")).collect();
+            eprintln!(
+                "note: the joint map renames joints that the skeleton does not have: {}",
+                names.join(", ")
+            );
         }
     }
     Ok(())
+}
+
+/// Renames the clip's joints as `--joint-names` or `--joint-map` ask, and
+/// returns the names in a `--joint-map` file that the skeleton lacks.
+fn rename_joints(args: &ConvertArgs, clip: &mut MotionClip) -> Result<Vec<String>> {
+    let (map, description, unmatched) = if let Some(naming) = args.joint_names {
+        let naming = RigNaming::from(naming);
+        (naming.joint_map(), format!("{naming} names"), Vec::new())
+    } else if let Some(path) = &args.joint_map {
+        let context = || format!("failed to read the joint map from `{}`", path.display());
+        let json = fs::read_to_string(path).with_context(context)?;
+        let map = JointMap::from_json(&json).with_context(context)?;
+        let unmatched = map
+            .unmatched(clip.skeleton())
+            .into_iter()
+            .map(str::to_owned)
+            .collect();
+        (map, format!("`{}`", path.display()), unmatched)
+    } else {
+        return Ok(Vec::new());
+    };
+    *clip = map
+        .rename_clip(clip)
+        .with_context(|| format!("failed to rename the joints with {description}"))?;
+    Ok(unmatched)
 }
 
 fn read_smpl(args: &ConvertArgs) -> Result<Converted> {
@@ -431,11 +510,10 @@ fn read_joints(args: &ConvertArgs) -> Result<Converted> {
     let (clip, error) = positions
         .to_clip_with_error(&options)
         .with_context(|| format!("failed to convert `{}`", args.input.display()))?;
-    let joint = clip.skeleton().joints()[error.max_joint].name.clone();
     Ok(Converted {
         clip,
         file_has_fps: positions.fps().is_some(),
-        position_error: Some((error, joint)),
+        position_error: Some(error),
     })
 }
 
@@ -464,6 +542,16 @@ fn read_skeleton(path: &Path) -> Result<Skeleton> {
 
 fn print_skeleton(args: &SkeletonArgs) -> Result<()> {
     let json = SmplLayout::from(args.layout).default_skeleton().to_json();
+    if let Some(path) = &args.output {
+        fs::write(path, json).with_context(|| format!("failed to write `{}`", path.display()))
+    } else {
+        print!("{json}");
+        Ok(())
+    }
+}
+
+fn print_joint_map(args: &JointMapArgs) -> Result<()> {
+    let json = RigNaming::from(args.names).joint_map().to_json();
     if let Some(path) = &args.output {
         fs::write(path, json).with_context(|| format!("failed to write `{}`", path.display()))
     } else {

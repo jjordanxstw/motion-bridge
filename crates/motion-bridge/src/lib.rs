@@ -17,8 +17,9 @@
 //! encodings used by motion formats, the [`smpl`] module describes the
 //! SMPL joint layouts and reads their parameters, the [`joints`] module
 //! reads joint positions and the [`ik`] module recovers joint rotations from
-//! them, the [`npy`] module reads NumPy files, and the [`bvh`] and [`gltf`]
-//! modules write BVH and GLB files.
+//! them, the [`retarget`] module renames joints for common rigs, the
+//! [`npy`] module reads NumPy files, and the [`bvh`] and [`gltf`] modules
+//! write BVH and GLB files.
 //!
 //! # Conventions
 //!
@@ -38,6 +39,7 @@ pub mod ik;
 pub mod joints;
 pub mod npy;
 mod numpy_input;
+pub mod retarget;
 pub mod rotation;
 mod skeleton;
 pub mod smpl;
