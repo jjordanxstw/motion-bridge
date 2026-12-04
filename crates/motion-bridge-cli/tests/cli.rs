@@ -176,7 +176,7 @@ fn needs_an_output_format() {
     assert_eq!(
         stderr(&output),
         "error: cannot tell the output format from `walk.txt`; \
-         pass --to or use a .bvh file name\n"
+         pass --to or use a .bvh or .glb file name\n"
     );
 
     let output = run(&["convert", "walk.npz"], &directory);

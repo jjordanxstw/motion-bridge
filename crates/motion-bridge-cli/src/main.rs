@@ -7,6 +7,7 @@ use std::process::ExitCode;
 use anyhow::{Context, Result, bail};
 use clap::{Args, Parser, Subcommand, ValueEnum};
 use motion_bridge::bvh::{self, BvhOptions, LengthUnit};
+use motion_bridge::gltf::{self, GltfOptions};
 use motion_bridge::rotation::EulerOrder;
 use motion_bridge::smpl::{DEFAULT_FPS, SmplLayout, SmplOptions, SmplParams};
 use motion_bridge::{Skeleton, UpAxis};
@@ -24,7 +25,7 @@ enum Command {
     /// Convert a motion file to another format.
     ///
     /// Reads SMPL-family pose parameters from a .npz or .npy file and writes
-    /// a BVH file.
+    /// a BVH or binary glTF (.glb) file.
     Convert(ConvertArgs),
     /// Print the approximate default skeleton for an SMPL layout as JSON.
     ///
@@ -70,17 +71,17 @@ struct ConvertArgs {
     #[arg(long, value_name = "FILE")]
     skeleton: Option<PathBuf>,
 
-    /// Rotation channel order for BVH.
-    #[arg(long, value_enum, default_value_t = RotationOrder::Zxy)]
-    rotation_order: RotationOrder,
+    /// Rotation channel order, for BVH output [default: zxy].
+    #[arg(long, value_enum)]
+    rotation_order: Option<RotationOrder>,
 
-    /// Length unit for BVH.
-    #[arg(long, value_enum, default_value_t = Unit::Cm)]
-    units: Unit,
+    /// Length unit, for BVH output [default: cm].
+    #[arg(long, value_enum)]
+    units: Option<Unit>,
 
-    /// Digits after the decimal point for BVH.
-    #[arg(long, default_value_t = 6, value_parser = clap::value_parser!(u8).range(0..=15))]
-    precision: u8,
+    /// Digits after the decimal point, for BVH output [default: 6].
+    #[arg(long, value_parser = clap::value_parser!(u8).range(0..=15))]
+    precision: Option<u8>,
 
     /// Do not print a summary.
     #[arg(short, long)]
@@ -108,12 +109,15 @@ enum InputFormat {
 enum OutputFormat {
     /// Biovision Hierarchy (.bvh).
     Bvh,
+    /// Binary glTF 2.0 (.glb).
+    Glb,
 }
 
 impl OutputFormat {
     fn extension(self) -> &'static str {
         match self {
             Self::Bvh => "bvh",
+            Self::Glb => "glb",
         }
     }
 
@@ -227,12 +231,22 @@ fn convert(args: &ConvertArgs) -> Result<()> {
         (Some(format), _) => format,
         (None, Some(output)) => OutputFormat::from_path(output).with_context(|| {
             format!(
-                "cannot tell the output format from `{}`; pass --to or use a .bvh file name",
+                "cannot tell the output format from `{}`; pass --to or use a .bvh or .glb file name",
                 output.display()
             )
         })?,
         (None, None) => bail!("no output format given; pass --to or --output"),
     };
+    if format != OutputFormat::Bvh {
+        let bvh_only = [
+            ("--rotation-order", args.rotation_order.is_some()),
+            ("--units", args.units.is_some()),
+            ("--precision", args.precision.is_some()),
+        ];
+        if let Some((flag, _)) = bvh_only.iter().find(|(_, given)| *given) {
+            bail!("{flag} only applies to BVH output");
+        }
+    }
     let output = args
         .output
         .clone()
@@ -264,10 +278,24 @@ fn convert(args: &ConvertArgs) -> Result<()> {
     match format {
         OutputFormat::Bvh => {
             let mut bvh_options = BvhOptions::default();
-            bvh_options.rotation_order = args.rotation_order.into();
-            bvh_options.unit = args.units.into();
-            bvh_options.precision = usize::from(args.precision);
+            if let Some(order) = args.rotation_order {
+                bvh_options.rotation_order = order.into();
+            }
+            if let Some(unit) = args.units {
+                bvh_options.unit = unit.into();
+            }
+            if let Some(precision) = args.precision {
+                bvh_options.precision = usize::from(precision);
+            }
             bvh::write_file(&clip, &output, &bvh_options)
+                .with_context(|| format!("failed to write `{}`", output.display()))?;
+        }
+        OutputFormat::Glb => {
+            let mut gltf_options = GltfOptions::default();
+            if let Some(stem) = args.input.file_stem().and_then(|stem| stem.to_str()) {
+                stem.clone_into(&mut gltf_options.animation_name);
+            }
+            gltf::write_glb_file(&clip, &output, &gltf_options)
                 .with_context(|| format!("failed to write `{}`", output.display()))?;
         }
     }
