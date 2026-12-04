@@ -402,6 +402,35 @@ fn uses_a_supplied_skeleton() {
 }
 
 #[test]
+fn layout_follows_a_supplied_skeleton_unless_chosen() {
+    let full_data = read(smpl24_archive()).unwrap();
+    let mut body_skeleton = options();
+    body_skeleton.skeleton = Some(renamed_skeleton());
+    let clip = full_data.to_clip(&body_skeleton).unwrap();
+    assert_eq!(clip.skeleton().joint_count(), 22);
+
+    // An explicit layout wins, and then the skeleton must match it.
+    let mut both = body_skeleton.clone();
+    both.layout = Some(SmplLayout::Smpl24);
+    assert!(matches!(
+        full_data.to_clip(&both),
+        Err(SmplError::SkeletonMismatch {
+            layout: SmplLayout::Smpl24,
+            ..
+        })
+    ));
+
+    // A 24-joint skeleton needs 24-joint data.
+    let body_data = SmplParams::new(vec![0.0; 66], 22, None, None).unwrap();
+    let mut full_skeleton = options();
+    full_skeleton.skeleton = Some(SmplLayout::Smpl24.default_skeleton());
+    assert!(matches!(
+        body_data.to_clip(&full_skeleton),
+        Err(SmplError::LayoutMismatch { joints: 22, .. })
+    ));
+}
+
+#[test]
 fn rejects_a_skeleton_that_does_not_match_the_layout() {
     let params = SmplParams::new(vec![0.0; 66], 22, None, None).unwrap();
 
