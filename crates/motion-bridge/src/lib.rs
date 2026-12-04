@@ -34,7 +34,7 @@ pub mod rotation;
 mod skeleton;
 pub mod smpl;
 
-pub use clip::{ClipError, MotionClip};
+pub use clip::{ClipError, MotionClip, UpAxis};
 pub use skeleton::{Joint, Skeleton, SkeletonError, SkeletonJsonError};
 
 /// Version of this crate, as declared in `Cargo.toml`.
