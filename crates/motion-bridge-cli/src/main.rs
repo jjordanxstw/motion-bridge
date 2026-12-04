@@ -8,9 +8,15 @@ use anyhow::{Context, Result, bail};
 use clap::{Args, Parser, Subcommand, ValueEnum};
 use motion_bridge::bvh::{self, BvhOptions, LengthUnit};
 use motion_bridge::gltf::{self, GltfOptions};
+use motion_bridge::ik::{PositionError, TwistMode};
+use motion_bridge::joints::{BoneLengths, JointPositions, JointsOptions};
 use motion_bridge::rotation::EulerOrder;
 use motion_bridge::smpl::{DEFAULT_FPS, SmplLayout, SmplOptions, SmplParams};
-use motion_bridge::{Skeleton, UpAxis};
+use motion_bridge::{MotionClip, Skeleton, UpAxis};
+
+/// Above this largest distance between the clip's joints and joint
+/// positions in the input, in meters, `convert` explains why.
+const LARGE_POSITION_ERROR: f64 = 0.01;
 
 /// Convert text-to-motion model output into standard animation formats.
 #[derive(Debug, Parser)]
@@ -24,8 +30,9 @@ struct Cli {
 enum Command {
     /// Convert a motion file to another format.
     ///
-    /// Reads SMPL-family pose parameters from a .npz or .npy file and writes
-    /// a BVH or binary glTF (.glb) file.
+    /// Reads SMPL-family pose parameters, or joint positions with
+    /// `--from joints`, from a .npz or .npy file and writes a BVH or binary
+    /// glTF (.glb) file.
     Convert(ConvertArgs),
     /// Print the approximate default skeleton for an SMPL layout as JSON.
     ///
@@ -58,7 +65,8 @@ struct ConvertArgs {
     fps: Option<f64>,
 
     /// Joints to keep [default: the joints of --skeleton if given, else
-    /// smpl24 if the input has 24 joints and body22 otherwise].
+    /// smpl24 if the input has 24 joints and body22 otherwise]. For joint
+    /// positions, the first joints of the input are read as this layout.
     #[arg(long, value_enum)]
     layout: Option<Layout>,
 
@@ -67,9 +75,19 @@ struct ConvertArgs {
     up: Up,
 
     /// JSON skeleton definition with the rest offsets to use [default: an
-    /// approximate built-in skeleton].
+    /// approximate built-in skeleton]. For joint positions it may have any
+    /// joint tree, with one joint per joint in the input.
     #[arg(long, value_name = "FILE")]
     skeleton: Option<PathBuf>,
+
+    /// Where bone lengths come from, for joint positions [default: data].
+    #[arg(long, value_enum)]
+    bone_lengths: Option<BoneLengthSource>,
+
+    /// How to twist bones, which joint positions do not show, for joint
+    /// positions [default: natural].
+    #[arg(long, value_enum)]
+    twist: Option<Twist>,
 
     /// Rotation channel order, for BVH output [default: zxy].
     #[arg(long, value_enum)]
@@ -99,10 +117,49 @@ struct SkeletonArgs {
     output: Option<PathBuf>,
 }
 
-#[derive(Debug, Clone, Copy, ValueEnum)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
 enum InputFormat {
     /// SMPL-family pose parameters (.npz or .npy).
     Smpl,
+    /// Joint positions (.npy or .npz) of shape [frames, joints, 3], such as
+    /// HumanML3D-style output; rotations are recovered with inverse
+    /// kinematics.
+    Joints,
+}
+
+#[derive(Debug, Clone, Copy, ValueEnum)]
+enum BoneLengthSource {
+    /// Measure the bones in the input; joints follow the input closely.
+    Data,
+    /// Keep the skeleton's bone lengths; only bone directions follow the
+    /// input.
+    Skeleton,
+}
+
+impl From<BoneLengthSource> for BoneLengths {
+    fn from(source: BoneLengthSource) -> Self {
+        match source {
+            BoneLengthSource::Data => Self::FromData,
+            BoneLengthSource::Skeleton => Self::FromSkeleton,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, ValueEnum)]
+enum Twist {
+    /// Bend knees and elbows about their hinge axes and spread spine twist.
+    Natural,
+    /// Never twist a bone relative to its parent.
+    Minimal,
+}
+
+impl From<Twist> for TwistMode {
+    fn from(twist: Twist) -> Self {
+        match twist {
+            Twist::Natural => Self::Natural,
+            Twist::Minimal => Self::Minimal,
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
@@ -225,8 +282,16 @@ fn main() -> ExitCode {
     }
 }
 
+/// A clip read from an input file, with what the summary reports about it.
+struct Converted {
+    clip: MotionClip,
+    /// Whether the input file gave a frame rate.
+    file_has_fps: bool,
+    /// How far the clip's joints are from the input's joint positions.
+    position_error: Option<(PositionError, String)>,
+}
+
 fn convert(args: &ConvertArgs) -> Result<()> {
-    let InputFormat::Smpl = args.from;
     let format = match (args.to, &args.output) {
         (Some(format), _) => format,
         (None, Some(output)) => OutputFormat::from_path(output).with_context(|| {
@@ -247,6 +312,15 @@ fn convert(args: &ConvertArgs) -> Result<()> {
             bail!("{flag} only applies to BVH output");
         }
     }
+    if args.from != InputFormat::Joints {
+        let joints_only = [
+            ("--bone-lengths", args.bone_lengths.is_some()),
+            ("--twist", args.twist.is_some()),
+        ];
+        if let Some((flag, _)) = joints_only.iter().find(|(_, given)| *given) {
+            bail!("{flag} only applies to joint positions (--from joints)");
+        }
+    }
     let output = args
         .output
         .clone()
@@ -258,6 +332,59 @@ fn convert(args: &ConvertArgs) -> Result<()> {
         );
     }
 
+    let converted = match args.from {
+        InputFormat::Smpl => read_smpl(args)?,
+        InputFormat::Joints => read_joints(args)?,
+    };
+    let clip = &converted.clip;
+
+    match format {
+        OutputFormat::Bvh => {
+            let mut bvh_options = BvhOptions::default();
+            if let Some(order) = args.rotation_order {
+                bvh_options.rotation_order = order.into();
+            }
+            if let Some(unit) = args.units {
+                bvh_options.unit = unit.into();
+            }
+            if let Some(precision) = args.precision {
+                bvh_options.precision = usize::from(precision);
+            }
+            bvh::write_file(clip, &output, &bvh_options)
+                .with_context(|| format!("failed to write `{}`", output.display()))?;
+        }
+        OutputFormat::Glb => {
+            let mut gltf_options = GltfOptions::default();
+            if let Some(stem) = args.input.file_stem().and_then(|stem| stem.to_str()) {
+                stem.clone_into(&mut gltf_options.animation_name);
+            }
+            gltf::write_glb_file(clip, &output, &gltf_options)
+                .with_context(|| format!("failed to write `{}`", output.display()))?;
+        }
+    }
+
+    if !args.quiet {
+        if args.fps.is_none() && !converted.file_has_fps {
+            eprintln!(
+                "note: `{}` has no frame rate; assumed {DEFAULT_FPS} fps (set it with --fps)",
+                args.input.display()
+            );
+        }
+        eprintln!(
+            "wrote `{}`: {} frames at {} fps, {} joints",
+            output.display(),
+            clip.frame_count(),
+            clip.fps(),
+            clip.skeleton().joint_count()
+        );
+        if let Some((error, joint)) = &converted.position_error {
+            print_position_error(error, joint);
+        }
+    }
+    Ok(())
+}
+
+fn read_smpl(args: &ConvertArgs) -> Result<Converted> {
     let params = SmplParams::read_file(&args.input).with_context(|| {
         format!(
             "failed to read SMPL parameters from `{}`",
@@ -274,48 +401,59 @@ fn convert(args: &ConvertArgs) -> Result<()> {
     let clip = params
         .to_clip(&options)
         .with_context(|| format!("failed to convert `{}`", args.input.display()))?;
+    Ok(Converted {
+        clip,
+        file_has_fps: params.fps().is_some(),
+        position_error: None,
+    })
+}
 
-    match format {
-        OutputFormat::Bvh => {
-            let mut bvh_options = BvhOptions::default();
-            if let Some(order) = args.rotation_order {
-                bvh_options.rotation_order = order.into();
-            }
-            if let Some(unit) = args.units {
-                bvh_options.unit = unit.into();
-            }
-            if let Some(precision) = args.precision {
-                bvh_options.precision = usize::from(precision);
-            }
-            bvh::write_file(&clip, &output, &bvh_options)
-                .with_context(|| format!("failed to write `{}`", output.display()))?;
-        }
-        OutputFormat::Glb => {
-            let mut gltf_options = GltfOptions::default();
-            if let Some(stem) = args.input.file_stem().and_then(|stem| stem.to_str()) {
-                stem.clone_into(&mut gltf_options.animation_name);
-            }
-            gltf::write_glb_file(&clip, &output, &gltf_options)
-                .with_context(|| format!("failed to write `{}`", output.display()))?;
-        }
+fn read_joints(args: &ConvertArgs) -> Result<Converted> {
+    let positions = JointPositions::read_file(&args.input).with_context(|| {
+        format!(
+            "failed to read joint positions from `{}`",
+            args.input.display()
+        )
+    })?;
+    let mut options = JointsOptions::default();
+    options.layout = args.layout.map(SmplLayout::from);
+    options.fps = args.fps;
+    options.up_axis = args.up.into();
+    if let Some(path) = &args.skeleton {
+        options.skeleton = Some(read_skeleton(path)?);
     }
+    if let Some(source) = args.bone_lengths {
+        options.bone_lengths = source.into();
+    }
+    if let Some(twist) = args.twist {
+        options.twist = twist.into();
+    }
+    let (clip, error) = positions
+        .to_clip_with_error(&options)
+        .with_context(|| format!("failed to convert `{}`", args.input.display()))?;
+    let joint = clip.skeleton().joints()[error.max_joint].name.clone();
+    Ok(Converted {
+        clip,
+        file_has_fps: positions.fps().is_some(),
+        position_error: Some((error, joint)),
+    })
+}
 
-    if !args.quiet {
-        if args.fps.is_none() && params.fps().is_none() {
-            eprintln!(
-                "note: `{}` has no frame rate; assumed {DEFAULT_FPS} fps (set it with --fps)",
-                args.input.display()
-            );
-        }
+/// Prints how far the clip's joints are from the input, in millimeters.
+fn print_position_error(error: &PositionError, joint: &str) {
+    let millimeters = |meters: f64| meters * 1000.0;
+    eprintln!(
+        "position error: mean {:.1} mm, max {:.1} mm (joint `{joint}`, frame {})",
+        millimeters(error.mean),
+        millimeters(error.max),
+        error.max_frame
+    );
+    if error.max > LARGE_POSITION_ERROR {
         eprintln!(
-            "wrote `{}`: {} frames at {} fps, {} joints",
-            output.display(),
-            clip.frame_count(),
-            clip.fps(),
-            clip.skeleton().joint_count()
+            "note: the input's bone lengths vary from frame to frame, which a rigid \
+             skeleton cannot follow exactly"
         );
     }
-    Ok(())
 }
 
 fn read_skeleton(path: &Path) -> Result<Skeleton> {
