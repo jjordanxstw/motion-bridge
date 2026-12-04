@@ -1,4 +1,6 @@
-//! Writes sample BVH and GLB files from a procedural walk cycle.
+//! Writes sample BVH and GLB files from a procedural walk cycle: from SMPL
+//! parameters, and from the joint positions of the same walk, recovered
+//! with inverse kinematics.
 //!
 //! ```text
 //! cargo run -p motion-bridge --example sample_files -- <output directory>
@@ -14,6 +16,7 @@ use std::path::PathBuf;
 use motion_bridge::bvh::{self, BvhOptions};
 use motion_bridge::glam::DVec3;
 use motion_bridge::gltf::{self, GltfOptions};
+use motion_bridge::joints::{JointPositions, JointsOptions};
 use motion_bridge::smpl::{SmplLayout, SmplOptions, SmplParams};
 use motion_bridge::{Joint, MotionClip, Skeleton};
 
@@ -57,6 +60,14 @@ fn main() -> Result<(), Box<dyn Error>> {
     body_options.layout = Some(SmplLayout::Body22);
     let body = params.to_clip(&body_options)?;
 
+    // The same walk as joint positions, as a HumanML3D-style model would
+    // write them, turned back into rotations.
+    let positions = (0..body.frame_count())
+        .flat_map(|frame| body.joint_positions(frame))
+        .collect();
+    let joints =
+        JointPositions::new(positions, 22, Some(body.fps()))?.to_clip(&JointsOptions::default())?;
+
     let single_joint = Skeleton::new(vec![Joint::new("root", None, DVec3::ZERO)])?;
     let still = MotionClip::new(
         single_joint,
@@ -68,6 +79,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     for (name, clip) in [
         ("walk_smpl24", &full),
         ("walk_body22", &body),
+        ("walk_joints", &joints),
         ("still", &still),
     ] {
         let mut gltf_options = GltfOptions::default();
