@@ -710,3 +710,202 @@ fn convert_help_mentions_joint_positions() {
         assert!(text.contains(expected), "{expected}: {text}");
     }
 }
+
+#[test]
+fn renames_joints_for_mixamo() {
+    let directory = scratch("renames_joints_for_mixamo");
+    write_walk(&directory);
+    let output = run(
+        &[
+            "convert",
+            "walk.npz",
+            "-o",
+            "walk.bvh",
+            "--joint-names",
+            "mixamo",
+        ],
+        &directory,
+    );
+    assert!(output.status.success(), "{}", stderr(&output));
+    assert_eq!(
+        stderr(&output),
+        "wrote `walk.bvh`: 3 frames at 30 fps, 24 joints\n"
+    );
+    let bvh = fs::read_to_string(directory.join("walk.bvh")).unwrap();
+    assert!(bvh.starts_with("HIERARCHY\nROOT Hips\n"));
+    assert!(bvh.contains("JOINT LeftUpLeg\n"));
+    assert!(bvh.contains("JOINT RightHandMiddle1\n"));
+    assert!(!bvh.contains("pelvis"));
+    assert_eq!(count_joints(&bvh), 24);
+}
+
+#[test]
+fn renames_joint_positions_for_unreal() {
+    let directory = scratch("renames_joint_positions_for_unreal");
+    write_joints(
+        &directory,
+        "dance.npy",
+        &SmplLayout::Body22.default_skeleton(),
+        2,
+    );
+    let args = [
+        "convert",
+        "dance.npy",
+        "--from",
+        "joints",
+        "-o",
+        "dance.glb",
+        "--joint-names",
+        "unreal",
+    ];
+    let output = run(&args, &directory);
+    assert!(output.status.success(), "{}", stderr(&output));
+    let glb = fs::read(directory.join("dance.glb")).unwrap();
+    let json_length = u32::from_le_bytes(glb[12..16].try_into().unwrap()) as usize;
+    let json = String::from_utf8(glb[20..20 + json_length].to_vec()).unwrap();
+    for name in ["pelvis", "thigh_l", "calf_r", "spine_03", "lowerarm_l"] {
+        assert!(
+            json.contains(&format!(r#""name":"{name}""#)),
+            "{name}: {json}"
+        );
+    }
+    assert!(!json.contains(r#""name":"left_hip""#));
+}
+
+#[test]
+fn renames_joints_with_a_map_file() {
+    let directory = scratch("renames_joints_with_a_map_file");
+    write_walk(&directory);
+    fs::write(
+        directory.join("map.json"),
+        r#"{"joints": {"pelvis": "Root", "head": "Skull", "tail": "Tail"}}"#,
+    )
+    .unwrap();
+    let output = run(
+        &[
+            "convert",
+            "walk.npz",
+            "-o",
+            "walk.bvh",
+            "--joint-map",
+            "map.json",
+        ],
+        &directory,
+    );
+    assert!(output.status.success(), "{}", stderr(&output));
+    assert_eq!(
+        stderr(&output),
+        "wrote `walk.bvh`: 3 frames at 30 fps, 24 joints\n\
+         note: the joint map renames joints that the skeleton does not have: `tail`\n"
+    );
+    let bvh = fs::read_to_string(directory.join("walk.bvh")).unwrap();
+    assert!(bvh.starts_with("HIERARCHY\nROOT Root\n"));
+    assert!(bvh.contains("JOINT Skull\n"));
+    assert!(bvh.contains("JOINT left_hip\n"));
+}
+
+#[test]
+fn reports_unusable_joint_maps() {
+    let directory = scratch("reports_unusable_joint_maps");
+    write_walk(&directory);
+    fs::write(directory.join("bad.json"), r#"{"joints": ["pelvis"]}"#).unwrap();
+    let output = run(
+        &[
+            "convert",
+            "walk.npz",
+            "-o",
+            "a.bvh",
+            "--joint-map",
+            "bad.json",
+        ],
+        &directory,
+    );
+    assert_eq!(output.status.code(), Some(1));
+    let message = stderr(&output);
+    assert!(
+        message.starts_with(
+            "error: failed to read the joint map from `bad.json`\n  caused by: invalid joint map JSON: "
+        ),
+        "{message}"
+    );
+
+    fs::write(
+        directory.join("other.json"),
+        r#"{"joints": {"Hips": "Root"}}"#,
+    )
+    .unwrap();
+    let output = run(
+        &[
+            "convert",
+            "walk.npz",
+            "-o",
+            "a.bvh",
+            "--joint-map",
+            "other.json",
+        ],
+        &directory,
+    );
+    assert_eq!(output.status.code(), Some(1));
+    assert_eq!(
+        stderr(&output),
+        "error: failed to rename the joints with `other.json`\n  caused by: \
+         none of the skeleton's joint names are in the joint map\n"
+    );
+    assert!(!directory.join("a.bvh").exists());
+}
+
+#[test]
+fn joint_names_and_a_joint_map_conflict() {
+    let directory = scratch("joint_names_and_a_joint_map_conflict");
+    write_walk(&directory);
+    let output = run(
+        &[
+            "convert",
+            "walk.npz",
+            "-o",
+            "a.bvh",
+            "--joint-names",
+            "mixamo",
+            "--joint-map",
+            "map.json",
+        ],
+        &directory,
+    );
+    assert_eq!(output.status.code(), Some(2));
+}
+
+#[test]
+fn prints_built_in_joint_maps() {
+    use motion_bridge::retarget::{JointMap, RigNaming};
+
+    let output = motion_bridge().arg("joint-map").output().unwrap();
+    assert!(output.status.success());
+    let map = JointMap::from_json(&stdout(&output)).unwrap();
+    assert_eq!(map, RigNaming::Mixamo.joint_map());
+
+    let directory = scratch("prints_built_in_joint_maps");
+    let output = run(
+        &["joint-map", "--names", "unreal", "-o", "unreal.json"],
+        &directory,
+    );
+    assert!(output.status.success(), "{}", stderr(&output));
+    let json = fs::read_to_string(directory.join("unreal.json")).unwrap();
+    assert_eq!(
+        JointMap::from_json(&json),
+        Ok(RigNaming::Unreal.joint_map())
+    );
+}
+
+#[test]
+fn help_lists_the_joint_map_command_and_options() {
+    let output = motion_bridge().arg("--help").output().unwrap();
+    assert!(stdout(&output).contains("joint-map"), "{}", stdout(&output));
+    let output = motion_bridge()
+        .args(["convert", "--help"])
+        .output()
+        .unwrap();
+    let text = stdout(&output);
+    for expected in ["--joint-names", "--joint-map", "mixamo", "unreal"] {
+        assert!(text.contains(expected), "{expected}: {text}");
+    }
+}
