@@ -257,7 +257,9 @@ impl SmplParams {
         }
         let skeleton = match &options.skeleton {
             Some(skeleton) => {
-                check_skeleton(skeleton, layout)?;
+                if let Some(reason) = layout.skeleton_mismatch(skeleton) {
+                    return Err(SmplError::SkeletonMismatch { layout, reason });
+                }
                 skeleton.clone()
             }
             None => layout.default_skeleton(),
@@ -540,35 +542,4 @@ fn check_finite(name: &'static str, values: &[f64], frame_len: usize) -> Result<
         }),
         None => Ok(()),
     }
-}
-
-/// Checks that a user-supplied skeleton has the joints of `layout`.
-fn check_skeleton(skeleton: &Skeleton, layout: SmplLayout) -> Result<(), SmplError> {
-    let mismatch = |reason: String| SmplError::SkeletonMismatch { layout, reason };
-    if skeleton.joint_count() != layout.joint_count() {
-        return Err(mismatch(format!(
-            "it has {} joints instead of {}",
-            skeleton.joint_count(),
-            layout.joint_count()
-        )));
-    }
-    for ((joint, &expected), name) in skeleton
-        .joints()
-        .iter()
-        .zip(layout.parents())
-        .zip(layout.joint_names())
-    {
-        if joint.parent != expected {
-            let parent_name = |parent: Option<usize>| {
-                parent.map_or_else(|| "none".to_owned(), |p| layout.joint_names()[p].to_owned())
-            };
-            return Err(mismatch(format!(
-                "joint `{}` (SMPL `{name}`) should have parent {}, but has {}",
-                joint.name,
-                parent_name(expected),
-                parent_name(joint.parent),
-            )));
-        }
-    }
-    Ok(())
 }

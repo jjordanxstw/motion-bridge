@@ -37,8 +37,8 @@ Every reader produces the canonical form, and every writer consumes it. New
 formats are added by writing one reader or one writer, never a
 format-to-format converter.
 
-Today the SMPL reader and the BVH and glTF writers exist; the
-joint-position reader is *(planned)*. Up-axis and unit changes currently
+Today the SMPL and joint-position readers and the BVH and glTF writers
+exist. Up-axis and unit changes currently
 happen inside the reader (`SmplOptions::up_axis`) and writer
 (`BvhOptions::unit`); resampling and retargeting as separate transforms are
 *(planned)*.
@@ -101,6 +101,30 @@ applies the options:
   root rotation and translation;
 - **skeleton:** the default approximate skeleton or one with the same tree.
 
+### Joint positions
+
+`joints::JointPositions` reads the world positions of every joint in every
+frame, as written by HumanML3D-style models: a `.npy` array of shape
+`[frames, joints, 3]` or `[frames, joints * 3]` (a leading dimension of
+length 1 is dropped), or a `.npz` archive with an array named `joints`,
+`joint_positions` or `positions` and an optional frame rate. Arrays with
+several motions, or with time as the last dimension as some tools write
+them, are rejected with a message that says how to fix them.
+
+`JointPositions::to_clip` picks a template skeleton and recovers the
+rotations with inverse kinematics (below):
+
+- **joints:** 22 joints are read as the HumanML3D (SMPL body) layout and 24
+  as full SMPL; a chosen layout keeps the first 22 or 24 joints of larger
+  sets such as SMPL-H; a supplied skeleton may have any tree, with one
+  joint per joint in the data;
+- **bone lengths:** measured in the data by default, or taken from the
+  skeleton;
+- **up axis, frame rate and twist** as for the other options.
+
+`to_clip_with_error` also returns how far the clip's joints are from the
+data, which the CLI prints.
+
 ## Inverse kinematics
 
 The `ik` module turns joint positions into the canonical form for any
@@ -161,7 +185,7 @@ conversion is needed. Values are stored as 32-bit floats.
 
 | Crate | Purpose | Status |
 |---|---|---|
-| `motion-bridge` | Core types, rotation math, readers and writers | SMPL reader, BVH and GLB writers done |
+| `motion-bridge` | Core types, rotation math, inverse kinematics, readers and writers | SMPL and joint-position readers, BVH and GLB writers done |
 | `motion-bridge-cli` | `motion-bridge` command-line tool: `convert`, `skeleton` | SMPL to BVH and GLB done |
 | `motion-bridge-py` | Python bindings (PyO3, maturin) | *(planned, Phase 4)* |
 | `motion-bridge-wasm` | WebAssembly bindings and browser previewer | *(planned, Phase 5)* |

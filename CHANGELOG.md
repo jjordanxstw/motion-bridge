@@ -51,3 +51,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   lengths of the data, `ik::solve` finds the rotations, with knee and elbow
   hinges (`SmplLayout::hinges`) and spine twist spread along the chain, and
   `ik::position_error` reports how closely the result follows the input.
+- Joint-position reader (`joints::read_file`, `JointPositions`) for
+  `[frames, joints, 3]` arrays in `.npy` and `.npz` files, such as
+  HumanML3D-style 22-joint output, with layout, skeleton, up-axis, frame
+  rate, bone length and twist options.
