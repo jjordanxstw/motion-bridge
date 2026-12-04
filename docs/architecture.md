@@ -101,6 +101,29 @@ applies the options:
   root rotation and translation;
 - **skeleton:** the default approximate skeleton or one with the same tree.
 
+## Inverse kinematics
+
+The `ik` module turns joint positions into the canonical form for any
+skeleton ([ADR 0010](adr/0010-rotations-from-joint-positions.md)):
+
+- `ik::fit_skeleton` builds the rest skeleton from a template and the data.
+  Bones keep the template's directions, so the rest pose stays a T-pose,
+  and take their mean lengths from the data. The children of a joint with
+  several children keep the shape they have in the data.
+- `ik::solve` finds each frame's rotations from the root outwards. A joint
+  with several children gets the best-fit rotation for the directions to
+  its children (`rotation::align_vectors`); a joint with one child gets the
+  smallest swing that points its bone at the child plus a twist; a joint
+  with no children keeps its parent's orientation.
+- The twist of one-child joints follows `TwistMode`. `Natural`, the
+  default, turns the thigh and upper arm so that knees and elbows bend
+  about their hinge axes (`SmplLayout::hinges`), keeps that twist while a
+  limb is straight, and spreads the chest's twist along the spine.
+  `Minimal` uses the swing alone.
+- `ik::position_error` measures how far the solved joints are from the
+  input. Data from a rigid skeleton is reproduced exactly; generated data,
+  whose bone lengths vary, shows a small error.
+
 ## Writers
 
 ### BVH

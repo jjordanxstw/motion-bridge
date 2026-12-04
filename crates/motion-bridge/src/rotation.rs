@@ -425,7 +425,7 @@ pub fn align_vectors(pairs: &[(DVec3, DVec3)]) -> DQuat {
 
 /// Returns a unit eigenvector for the largest eigenvalue of a symmetric 4x4
 /// matrix, using cyclic Jacobi rotations (G. H. Golub and C. F. Van Loan,
-/// *Matrix Computations*, section 8.5).
+/// *Matrix Computations*, 4th edition, section 8.5).
 ///
 /// Only additions, multiplications, divisions and square roots are used, so
 /// the result is the same on every platform.

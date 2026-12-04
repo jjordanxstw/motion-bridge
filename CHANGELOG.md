@@ -46,3 +46,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (2.0.0-dev.3.10), plus Dependabot updates for it.
 - `rotation::align_vectors`, the rotation that best maps one set of vectors
   onto another (Horn's method), and `rotation::swing_twist`.
+- Inverse kinematics (`ik` module) that recovers joint rotations from joint
+  positions: `ik::fit_skeleton` builds a T-pose rest skeleton with the bone
+  lengths of the data, `ik::solve` finds the rotations, with knee and elbow
+  hinges (`SmplLayout::hinges`) and spine twist spread along the chain, and
+  `ik::position_error` reports how closely the result follows the input.

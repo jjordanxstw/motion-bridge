@@ -111,3 +111,28 @@ fn default_skeleton_round_trips_through_json() {
         assert_eq!(Skeleton::from_json(&skeleton.to_json()), Ok(skeleton));
     }
 }
+
+#[test]
+fn hinges_are_the_knees_and_elbows() {
+    for layout in LAYOUTS {
+        let skeleton = layout.default_skeleton();
+        let names: Vec<&str> = layout
+            .hinges()
+            .iter()
+            .map(|hinge| JOINT_NAMES[hinge.joint])
+            .collect();
+        assert_eq!(
+            names,
+            ["left_knee", "right_knee", "left_elbow", "right_elbow"]
+        );
+        for hinge in layout.hinges() {
+            // Each axis lies across the bone above the hinge and across the
+            // bone below it.
+            let above = skeleton.joints()[hinge.joint].offset;
+            let below = skeleton.children(hinge.joint).next().unwrap();
+            let below = skeleton.joints()[below].offset;
+            assert!(hinge.axis.dot(above).abs() < 1e-12, "{hinge:?}");
+            assert!(hinge.axis.dot(below).abs() < 1e-12, "{hinge:?}");
+        }
+    }
+}
