@@ -4,6 +4,7 @@ use std::fmt;
 
 use glam::DVec3;
 
+use crate::ik::Hinge;
 use crate::{Joint, Skeleton};
 
 /// Names of the 24 SMPL joints, in SMPL order.
@@ -173,6 +174,36 @@ impl SmplLayout {
             .map(|((name, parent), offset)| Joint::new(*name, *parent, DVec3::from_array(*offset)))
             .collect();
         Skeleton::new(joints).expect("the default SMPL skeleton is valid")
+    }
+
+    /// Returns the knees and elbows as hinges for
+    /// [`ik::solve`](crate::ik::solve).
+    ///
+    /// The axes are given for the T-pose of the default skeleton, facing +Z:
+    /// knees bend about X, the left-right axis, and elbows about Y, the
+    /// vertical axis, since the arms point sideways with the palms down.
+    /// They also suit any skeleton whose upper legs point down and whose
+    /// upper arms point sideways in the rest pose.
+    ///
+    /// # Example
+    ///
+    /// ```
+    /// use motion_bridge::glam::DVec3;
+    /// use motion_bridge::smpl::{JOINT_NAMES, SmplLayout};
+    ///
+    /// let hinges = SmplLayout::Body22.hinges();
+    /// assert_eq!(JOINT_NAMES[hinges[0].joint], "left_knee");
+    /// assert_eq!(hinges[0].axis, DVec3::X);
+    /// ```
+    #[must_use]
+    pub fn hinges(self) -> Vec<Hinge> {
+        // Both layouts share these joints; see JOINT_NAMES.
+        vec![
+            Hinge::new(4, DVec3::X),  // left_knee
+            Hinge::new(5, DVec3::X),  // right_knee
+            Hinge::new(18, DVec3::Y), // left_elbow
+            Hinge::new(19, DVec3::Y), // right_elbow
+        ]
     }
 }
 

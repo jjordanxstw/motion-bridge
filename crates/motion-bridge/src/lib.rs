@@ -15,9 +15,9 @@
 //!
 //! The [`rotation`] module converts between quaternions and the rotation
 //! encodings used by motion formats, the [`smpl`] module describes the
-//! SMPL joint layouts and reads their parameters, the [`npy`] module reads
-//! NumPy files, and the [`bvh`] and [`gltf`] modules write BVH and GLB
-//! files.
+//! SMPL joint layouts and reads their parameters, the [`ik`] module recovers
+//! joint rotations from joint positions, the [`npy`] module reads NumPy
+//! files, and the [`bvh`] and [`gltf`] modules write BVH and GLB files.
 //!
 //! # Conventions
 //!
@@ -33,6 +33,7 @@ pub use glam;
 pub mod bvh;
 mod clip;
 pub mod gltf;
+pub mod ik;
 pub mod npy;
 mod numpy_input;
 pub mod rotation;
