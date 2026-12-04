@@ -1,0 +1,24 @@
+[package]
+name = "motion-bridge-cli"
+description = "Command-line tool for converting text-to-motion model output into BVH and glTF"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+readme = "../../README.md"
+keywords = ["animation", "motion", "bvh", "gltf", "cli"]
+categories = ["command-line-utilities", "graphics", "multimedia"]
+
+[[bin]]
+name = "motion-bridge"
+path = "src/main.rs"
+doc = false
+
+[dependencies]
+motion-bridge.workspace = true
+clap.workspace = true
+
+[lints]
+workspace = true
