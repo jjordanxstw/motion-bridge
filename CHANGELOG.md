@@ -18,3 +18,5 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Rotation conversions between unit quaternions, axis-angle vectors,
   rotation matrices and Euler angles in all six orders, with helpers that
   keep Euler angles and quaternion signs continuous across frames.
+- `Skeleton` and `MotionClip`, the canonical motion representation, with
+  validation and forward kinematics.

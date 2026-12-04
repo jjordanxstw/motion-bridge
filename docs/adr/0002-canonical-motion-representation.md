@@ -1,6 +1,6 @@
 # 2. Canonical motion representation
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-04
 
 ## Context
@@ -18,6 +18,18 @@ reader produces and every writer consumes.
   **local rotation of each joint per frame as a unit quaternion**.
 - The canonical coordinate system is right-handed, Y-up, with distances in
   meters.
+
+Details settled during implementation:
+
+- Joints are stored in an array in which every parent comes before its
+  children, with the root first. This makes the tree valid by construction
+  and lets forward kinematics run in a single pass.
+- In the rest pose every joint has the identity rotation, so rest offsets
+  are expressed along the world axes. This matches SMPL, BVH and glTF.
+- The root's position at a frame is its rest offset plus that frame's root
+  translation.
+- `MotionClip::new` normalizes rotations and makes their signs continuous
+  per joint, so writers can rely on both.
 
 ## Alternatives considered
 
