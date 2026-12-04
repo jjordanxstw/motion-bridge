@@ -20,3 +20,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   keep Euler angles and quaternion signs continuous across frames.
 - `Skeleton` and `MotionClip`, the canonical motion representation, with
   validation and forward kinematics.
+- Skeleton definitions in JSON (`Skeleton::from_json`, `Skeleton::to_json`).
+- SMPL joint layouts (24 joints, and the 22-joint body subset) with an
+  approximate, hand-authored default skeleton.
