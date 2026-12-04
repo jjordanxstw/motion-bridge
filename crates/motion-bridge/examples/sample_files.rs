@@ -1,6 +1,6 @@
 //! Writes sample BVH and GLB files from a procedural walk cycle: from SMPL
 //! parameters, and from the joint positions of the same walk, recovered
-//! with inverse kinematics.
+//! with inverse kinematics, also with Mixamo joint names.
 //!
 //! ```text
 //! cargo run -p motion-bridge --example sample_files -- <output directory>
@@ -17,6 +17,7 @@ use motion_bridge::bvh::{self, BvhOptions};
 use motion_bridge::glam::DVec3;
 use motion_bridge::gltf::{self, GltfOptions};
 use motion_bridge::joints::{JointPositions, JointsOptions};
+use motion_bridge::retarget::RigNaming;
 use motion_bridge::smpl::{SmplLayout, SmplOptions, SmplParams};
 use motion_bridge::{Joint, MotionClip, Skeleton};
 
@@ -67,6 +68,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         .collect();
     let joints =
         JointPositions::new(positions, 22, Some(body.fps()))?.to_clip(&JointsOptions::default())?;
+    let mixamo = RigNaming::Mixamo.joint_map().rename_clip(&joints)?;
 
     let single_joint = Skeleton::new(vec![Joint::new("root", None, DVec3::ZERO)])?;
     let still = MotionClip::new(
@@ -80,6 +82,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         ("walk_smpl24", &full),
         ("walk_body22", &body),
         ("walk_joints", &joints),
+        ("walk_mixamo", &mixamo),
         ("still", &still),
     ] {
         let mut gltf_options = GltfOptions::default();
