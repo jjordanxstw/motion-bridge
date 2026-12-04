@@ -1,0 +1,15 @@
+[package]
+name = "motion-bridge"
+description = "Convert text-to-motion model output into standard animation formats such as BVH and glTF"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+readme = "../../README.md"
+keywords = ["animation", "motion", "bvh", "gltf", "smpl"]
+categories = ["graphics", "multimedia", "game-development"]
+
+[lints]
+workspace = true
