@@ -55,3 +55,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `[frames, joints, 3]` arrays in `.npy` and `.npz` files, such as
   HumanML3D-style 22-joint output, with layout, skeleton, up-axis, frame
   rate, bone length and twist options.
+- `motion-bridge convert --from joints` converts joint positions to BVH and
+  GLB, with `--bone-lengths` and `--twist` options, and reports the
+  remaining position error.
+- The `sample_files` example also writes a walk recovered from joint
+  positions, which CI checks with the glTF Validator.

@@ -186,7 +186,7 @@ conversion is needed. Values are stored as 32-bit floats.
 | Crate | Purpose | Status |
 |---|---|---|
 | `motion-bridge` | Core types, rotation math, inverse kinematics, readers and writers | SMPL and joint-position readers, BVH and GLB writers done |
-| `motion-bridge-cli` | `motion-bridge` command-line tool: `convert`, `skeleton` | SMPL to BVH and GLB done |
+| `motion-bridge-cli` | `motion-bridge` command-line tool: `convert`, `skeleton` | SMPL and joint positions to BVH and GLB done |
 | `motion-bridge-py` | Python bindings (PyO3, maturin) | *(planned, Phase 4)* |
 | `motion-bridge-wasm` | WebAssembly bindings and browser previewer | *(planned, Phase 5)* |
 
