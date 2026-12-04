@@ -127,7 +127,7 @@ clip.save("walk.glb")
       math (axis-angle, quaternions, Euler), SMPL parameter reader, BVH writer
 - [x] **Phase 2 - glTF:** GLB writer for skeleton and animation, checked with
       the Khronos glTF Validator in CI
-- [ ] **Phase 3 - Joint positions:** inverse kinematics to recover rotations
+- [x] **Phase 3 - Joint positions:** inverse kinematics to recover rotations
       from position-only output, retargeting to common rig naming
 - [ ] **Phase 4 - Python bindings:** PyO3 and maturin, published to PyPI
 - [ ] **Phase 5 - WebAssembly previewer:** wasm-bindgen build and a three.js
@@ -171,6 +171,10 @@ Bone lengths come from a hand-authored default skeleton that is
 **approximate**: plausible human proportions, not the exact SMPL ones. When
 proportions matter, supply your own skeleton as a JSON file, for example one
 you computed from your own copy of the SMPL model.
+
+Joint positions need no body model at all: bone lengths are measured in the
+data, and the default skeleton only gives the T-pose directions of the
+bones.
 
 ## License
 
