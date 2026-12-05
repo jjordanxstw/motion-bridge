@@ -45,6 +45,42 @@ pub struct NpyArray {
 }
 
 impl NpyArray {
+    /// Creates an array from its shape and its elements in C order (the
+    /// last index changes fastest).
+    ///
+    /// This lets data that is already in memory, such as an array passed in
+    /// from Python, go through the same readers as a file.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`NpyError::ElementCount`] if the number of elements does
+    /// not match the shape, or [`NpyError::TooLarge`] if the shape's element
+    /// count overflows.
+    ///
+    /// # Example
+    ///
+    /// ```
+    /// use motion_bridge::npy::NpyArray;
+    ///
+    /// let array = NpyArray::new(vec![2, 3], vec![0.0; 6])?;
+    /// assert_eq!(array.shape(), [2, 3]);
+    /// assert!(NpyArray::new(vec![2, 3], vec![0.0; 5]).is_err());
+    /// # Ok::<(), motion_bridge::npy::NpyError>(())
+    /// ```
+    pub fn new(shape: Vec<usize>, data: Vec<f64>) -> Result<Self, NpyError> {
+        let expected = shape
+            .iter()
+            .try_fold(1usize, |count, &dim| count.checked_mul(dim))
+            .ok_or(NpyError::TooLarge)?;
+        if data.len() != expected {
+            return Err(NpyError::ElementCount {
+                shape,
+                actual: data.len(),
+            });
+        }
+        Ok(Self { shape, data })
+    }
+
     /// Parses the contents of a `.npy` file.
     ///
     /// # Errors
@@ -214,6 +250,15 @@ pub enum NpyError {
     /// The `.npz` ZIP archive is malformed or uses an unsupported feature.
     #[error("invalid .npz archive: {0}")]
     Archive(String),
+    /// The number of elements given to [`NpyArray::new`] does not match the
+    /// shape.
+    #[error("an array of shape {shape:?} needs {} elements, but {actual} were given", shape.iter().product::<usize>())]
+    ElementCount {
+        /// The requested shape.
+        shape: Vec<usize>,
+        /// The number of elements given.
+        actual: usize,
+    },
 }
 
 /// Splits a `.npy` file into its header text and its data.
