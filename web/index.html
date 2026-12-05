@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>motion-bridge previewer</title>
+    <!-- three.js is pinned to one release; update both URLs together. -->
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+        }
+      }
+    </script>
+    <style>
+      :root {
+        color-scheme: light dark;
+        font-family: system-ui, sans-serif;
+      }
+      body {
+        margin: 0;
+        display: grid;
+        grid-template-columns: 20rem 1fr;
+        height: 100vh;
+      }
+      aside {
+        padding: 1rem;
+        overflow-y: auto;
+        border-right: 1px solid #8884;
+      }
+      h1 {
+        font-size: 1.2rem;
+        margin-top: 0;
+      }
+      label {
+        display: block;
+        margin: 0.75rem 0 0.25rem;
+        font-size: 0.9rem;
+      }
+      select,
+      input,
+      button {
+        width: 100%;
+        box-sizing: border-box;
+        font: inherit;
+      }
+      button {
+        margin-top: 0.5rem;
+      }
+      #status {
+        margin-top: 1rem;
+        font-size: 0.9rem;
+        white-space: pre-line;
+      }
+      #status.error {
+        color: #c33;
+      }
+      #viewport {
+        position: relative;
+        min-width: 0;
+      }
+      canvas {
+        display: block;
+      }
+      small {
+        display: block;
+        margin-top: 1rem;
+        opacity: 0.7;
+      }
+    </style>
+  </head>
+  <body>
+    <aside>
+      <h1>motion-bridge previewer</h1>
+      <p>
+        Convert text-to-motion output to glTF and BVH in your browser.
+        Files stay on your computer.
+      </p>
+
+      <label for="file">Motion file (.npy or .npz)</label>
+      <input id="file" type="file" accept=".npy,.npz" />
+      <button id="demo" type="button">Try a generated walk</button>
+
+      <label for="input">The file holds</label>
+      <select id="input">
+        <option value="smpl">SMPL pose parameters</option>
+        <option value="joints">Joint positions [frames, joints, 3]</option>
+      </select>
+
+      <label for="up">Up axis</label>
+      <select id="up">
+        <option value="y">Y up (SMPL, HumanML3D)</option>
+        <option value="z">Z up (AMASS)</option>
+      </select>
+
+      <label for="layout">Joints</label>
+      <select id="layout">
+        <option value="">Follow the file</option>
+        <option value="body22">22 body joints</option>
+        <option value="smpl24">24 SMPL joints</option>
+      </select>
+
+      <label for="names">Joint names</label>
+      <select id="names">
+        <option value="">SMPL</option>
+        <option value="mixamo">Mixamo</option>
+        <option value="unreal">Unreal Engine mannequin</option>
+      </select>
+
+      <label for="fps">Frame rate (empty: from the file, or 20)</label>
+      <input id="fps" type="number" min="1" step="any" />
+
+      <button id="play" type="button" disabled>Pause</button>
+      <button id="glb" type="button" disabled>Download GLB</button>
+      <button id="bvh" type="button" disabled>Download BVH</button>
+
+      <div id="status" role="status">Loading…</div>
+      <small id="version"></small>
+    </aside>
+    <main id="viewport"></main>
+    <script type="module" src="main.js"></script>
+  </body>
+</html>
