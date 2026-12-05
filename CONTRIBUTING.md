@@ -78,6 +78,21 @@ cargo run -p motion-bridge --example sample_files -- target/samples
 node tools/gltf-validator/validate.mjs target/samples/*.glb
 ```
 
+To build and test the Python bindings (needs Python 3.10 or newer):
+
+```bash
+cd crates/motion-bridge-py
+python -m venv .venv && . .venv/bin/activate   # .venv\Scripts\activate on Windows
+pip install maturin numpy pytest mypy
+maturin develop --release
+pytest
+python -m mypy.stubtest motion_bridge._motion_bridge
+cargo fmt --check && cargo clippy --all-targets -- -D warnings
+```
+
+The bindings are a separate Cargo workspace with their own `Cargo.lock`;
+run Cargo commands for them from their directory.
+
 ## Test fixtures
 
 Small NumPy files under `crates/motion-bridge/tests/fixtures/numpy` are

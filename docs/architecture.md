@@ -205,7 +205,7 @@ conversion is needed. Values are stored as 32-bit floats.
 |---|---|---|
 | `motion-bridge` | Core types, rotation math, inverse kinematics, readers and writers | SMPL and joint-position readers, BVH and GLB writers done |
 | `motion-bridge-cli` | `motion-bridge` command-line tool: `convert`, `skeleton`, `joint-map` | SMPL and joint positions to BVH and GLB, joint renaming done |
-| `motion-bridge-py` | Python bindings (PyO3, maturin) | *(planned, Phase 4)* |
+| `motion-bridge-py` | Python bindings (PyO3, maturin), published as the `motion-bridge` wheel | Done; separate workspace |
 | `motion-bridge-wasm` | WebAssembly bindings and browser previewer | *(planned, Phase 5)* |
 
 Dependencies of the core crate, all pure Rust:
@@ -219,6 +219,16 @@ Dependencies of the core crate, all pure Rust:
 
 `.npy` arrays are parsed by a small built-in reader in `motion_bridge::npy`
 rather than a NumPy crate ([ADR 0006](adr/0006-built-in-numpy-reader.md)).
+
+## Python bindings
+
+`crates/motion-bridge-py` wraps the core for Python with PyO3 and maturin
+([ADR 0012](adr/0012-python-bindings.md)). It is a separate Cargo
+workspace, so the core CI never needs Python. The `motion_bridge` package
+offers `read_smpl`, `from_smpl`, `read_joints` and `from_joints`, which
+return a `Clip` that exposes its data as NumPy arrays, writes BVH and GLB
+and renames joints. One abi3 wheel per platform covers CPython 3.10 and
+newer, with type stubs checked by `mypy.stubtest`.
 
 ## Rotation math
 

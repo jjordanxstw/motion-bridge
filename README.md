@@ -100,15 +100,23 @@ let clip = joints::read_file("dance.npy", &JointsOptions::default())?;
 gltf::write_glb_file(&clip, "dance.glb", &GltfOptions::default())?;
 ```
 
-Planned for later phases:
+From Python (the `motion-bridge` package, built from
+[crates/motion-bridge-py](crates/motion-bridge-py)):
 
 ```python
-# Python (Phase 4)
-import motion_bridge
+import motion_bridge as mb
 
-clip = motion_bridge.from_smpl(poses, trans, fps=20)
+clip = mb.from_smpl(poses, trans, fps=20)     # NumPy arrays in
 clip.save("walk.glb")
+
+clip = mb.read_joints("dance.npy")             # joint positions
+print(clip.position_error, clip.rotations.shape)
+clip.rename_joints("mixamo").save_bvh("dance.bvh")
 ```
+
+Until wheels are published, build it locally with
+[maturin](https://www.maturin.rs/): `pip install maturin`, then
+`pip install ./crates/motion-bridge-py`.
 
 ## Formats
 
@@ -140,6 +148,7 @@ clip.save("walk.glb")
 ```text
 crates/motion-bridge/       Library: motion types, readers and writers
 crates/motion-bridge-cli/   Command-line tool (binary name: motion-bridge)
+crates/motion-bridge-py/    Python bindings (PyO3, maturin; own workspace)
 docs/                       Architecture overview and decision records
 scripts/                    Fixture generator (NumPy)
 tools/gltf-validator/       Runs the Khronos glTF Validator on sample files
