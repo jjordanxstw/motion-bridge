@@ -23,7 +23,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Skeleton definitions in JSON (`Skeleton::from_json`, `Skeleton::to_json`).
 - SMPL joint layouts (24 joints, and the 22-joint body subset) with an
   approximate, hand-authored default skeleton.
-- NumPy reader for numeric `.npy` arrays and `.npz` archives, in pure Rust.
+- NumPy reader for numeric `.npy` arrays and `.npz` archives, in pure Rust,
+  and `NpyArray::new` for arrays that are already in memory.
 - SMPL-family parameter reader (`smpl::read_file`, `SmplParams`) for `.npz`
   and `.npy` files from SMPL tools, AMASS (SMPL-H, SMPL-X) and
   HumanML3D-style models, with layout, frame rate, up-axis and skeleton
