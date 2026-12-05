@@ -8,6 +8,15 @@ updates:
       cargo-dependencies:
         update-types: [minor, patch]
 
+  # The Python bindings are a separate Cargo workspace.
+  - package-ecosystem: cargo
+    directory: /crates/motion-bridge-py
+    schedule:
+      interval: monthly
+    groups:
+      python-binding-dependencies:
+        update-types: [minor, patch]
+
   - package-ecosystem: github-actions
     directory: /
     schedule:
