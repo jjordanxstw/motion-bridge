@@ -8,6 +8,7 @@ license.workspace = true
 repository.workspace = true
 authors.workspace = true
 readme = "../../README.md"
+documentation = "https://docs.rs/motion-bridge"
 keywords = ["animation", "motion", "bvh", "gltf", "smpl"]
 categories = ["graphics", "multimedia", "game-development"]
 
@@ -28,3 +29,7 @@ harness = false
 
 [lints]
 workspace = true
+
+[package.metadata.docs.rs]
+# The crate has no platform-specific code; one target is enough.
+targets = ["x86_64-unknown-linux-gnu"]

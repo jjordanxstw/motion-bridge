@@ -139,3 +139,4 @@ Keep fixtures tiny and never commit real motion data or SMPL model files.
 The project uses [Semantic Versioning](https://semver.org/) and records
 changes in [CHANGELOG.md](CHANGELOG.md), following
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+Releases follow the checklist in [docs/releasing.md](docs/releasing.md).
