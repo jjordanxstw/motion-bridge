@@ -116,7 +116,7 @@ jobs:
       - run: cargo clippy --all-targets --locked -- -D warnings
       - name: Build and install the extension
         run: |
-          python -m pip install maturin numpy mypy
+          python -m pip install maturin numpy mypy pytest
           maturin build --release --locked --out dist
           python -m pip install --no-index --find-links dist motion-bridge
       - name: Check the type stubs against the extension
