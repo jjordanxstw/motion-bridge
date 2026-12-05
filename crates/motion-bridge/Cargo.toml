@@ -19,7 +19,12 @@ thiserror.workspace = true
 zip.workspace = true
 
 [dev-dependencies]
+criterion.workspace = true
 proptest.workspace = true
+
+[[bench]]
+name = "conversion"
+harness = false
 
 [lints]
 workspace = true
