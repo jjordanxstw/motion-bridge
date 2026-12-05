@@ -369,3 +369,32 @@ mod properties {
         }
     }
 }
+
+#[test]
+fn builds_arrays_from_memory() {
+    let array = NpyArray::new(vec![2, 2], vec![1.0, 2.0, 3.0, 4.0]).unwrap();
+    assert_eq!(array.shape(), [2, 2]);
+    assert_eq!(array.data(), [1.0, 2.0, 3.0, 4.0]);
+
+    let scalar = NpyArray::new(Vec::new(), vec![7.0]).unwrap();
+    assert_eq!(scalar.shape(), [] as [usize; 0]);
+    let empty = NpyArray::new(vec![0, 3], Vec::new()).unwrap();
+    assert_eq!(empty.data(), [] as [f64; 0]);
+}
+
+#[test]
+fn rejects_data_that_does_not_fit_the_shape() {
+    let error = NpyArray::new(vec![2, 3], vec![0.0; 5]).unwrap_err();
+    assert!(
+        matches!(&error, NpyError::ElementCount { actual: 5, .. }),
+        "{error:?}"
+    );
+    assert_eq!(
+        error.to_string(),
+        "an array of shape [2, 3] needs 6 elements, but 5 were given"
+    );
+    assert!(matches!(
+        NpyArray::new(vec![usize::MAX, 2], Vec::new()),
+        Err(NpyError::TooLarge)
+    ));
+}
