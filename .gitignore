@@ -28,3 +28,6 @@ dist/
 Thumbs.db
 .idea/
 .vscode/
+
+# Generated WebAssembly module for the previewer
+/web/pkg/

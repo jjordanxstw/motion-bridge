@@ -71,3 +71,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `read_smpl`, `from_smpl`, `read_joints`, `from_joints`, a `Clip` with
   NumPy array accessors, BVH and GLB output and joint renaming, with type
   stubs. One abi3 wheel per platform for CPython 3.10 and newer.
+- CI for the Python bindings on Linux, macOS and Windows, and a wheel
+  workflow for version tags and manual runs (PyPI publishing is gated off).
+- WebAssembly bindings (`crates/motion-bridge-wasm`) and a browser
+  previewer in `web/` that converts `.npy` and `.npz` files locally and
+  plays them with three.js, with GLB and BVH downloads. CI builds the
+  module, smoke-tests it in Node and validates its GLB output. A Pages
+  workflow can deploy the previewer when started by hand.

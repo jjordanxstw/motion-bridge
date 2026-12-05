@@ -17,6 +17,15 @@ updates:
       python-binding-dependencies:
         update-types: [minor, patch]
 
+  # So are the WebAssembly bindings.
+  - package-ecosystem: cargo
+    directory: /crates/motion-bridge-wasm
+    schedule:
+      interval: monthly
+    groups:
+      wasm-binding-dependencies:
+        update-types: [minor, patch]
+
   - package-ecosystem: github-actions
     directory: /
     schedule:

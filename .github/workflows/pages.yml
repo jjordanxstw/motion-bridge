@@ -1,0 +1,54 @@
+name: Deploy previewer
+
+# Deploys the previewer in web/ to GitHub Pages. Runs only when started by
+# hand, and only once Pages is enabled for the repository, which is a
+# maintainer decision; configure-pages fails until then.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - name: Find the wasm-bindgen version
+        id: wasm-bindgen
+        working-directory: crates/motion-bridge-wasm
+        run: echo "version=$(cargo pkgid --locked wasm-bindgen | sed 's/.*@//')" >> "$GITHUB_OUTPUT"
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: wasm-bindgen-cli@${{ steps.wasm-bindgen.outputs.version }}
+      - run: sh scripts/build_web.sh
+      - name: Collect the site
+        run: |
+          mkdir _site
+          cp -r web/index.html web/main.js web/demo.js web/pkg _site/
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+
+  deploy:
+    name: Deploy
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

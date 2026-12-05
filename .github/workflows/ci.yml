@@ -152,3 +152,47 @@ jobs:
           maturin build --release --locked --out dist
           python -m pip install --no-index --find-links dist motion-bridge
       - run: python -m pytest
+
+  wasm:
+    name: WebAssembly previewer
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: crates/motion-bridge-wasm
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: crates/motion-bridge-wasm
+      - run: cargo fmt --check
+      - run: cargo clippy --all-targets --locked -- -D warnings
+      - run: cargo clippy --target wasm32-unknown-unknown --locked -- -D warnings
+      - run: cargo test --locked
+      # The CLI must match the wasm-bindgen crate in Cargo.lock exactly.
+      - name: Find the wasm-bindgen version
+        id: wasm-bindgen
+        run: echo "version=$(cargo pkgid --locked wasm-bindgen | sed 's/.*@//')" >> "$GITHUB_OUTPUT"
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: wasm-bindgen-cli@${{ steps.wasm-bindgen.outputs.version }}
+      - name: Build the module
+        working-directory: .
+        run: sh scripts/build_web.sh
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: tools/gltf-validator/package-lock.json
+      - name: Install the Khronos glTF Validator
+        working-directory: tools/gltf-validator
+        run: npm ci --ignore-scripts
+      - name: Smoke-test the module in Node
+        working-directory: .
+        run: node web/smoke-test.mjs "$RUNNER_TEMP/wasm"
+      - name: Validate GLB files from the module
+        working-directory: .
+        run: node tools/gltf-validator/validate.mjs "$RUNNER_TEMP"/wasm/*.glb

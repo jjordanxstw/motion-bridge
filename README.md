@@ -118,6 +118,11 @@ Until wheels are published, build it locally with
 [maturin](https://www.maturin.rs/): `pip install maturin`, then
 `pip install ./crates/motion-bridge-py`.
 
+In the browser: the previewer in [web/](web) converts a file with the
+WebAssembly build and plays it with three.js; nothing is uploaded. Build
+it with `scripts/build_web.sh` (see [CONTRIBUTING.md](CONTRIBUTING.md))
+and serve `web/` with any static file server.
+
 ## Formats
 
 | Direction | Format | Notes | Status |
@@ -149,8 +154,10 @@ Until wheels are published, build it locally with
 crates/motion-bridge/       Library: motion types, readers and writers
 crates/motion-bridge-cli/   Command-line tool (binary name: motion-bridge)
 crates/motion-bridge-py/    Python bindings (PyO3, maturin; own workspace)
+crates/motion-bridge-wasm/  WebAssembly bindings (wasm-bindgen; own workspace)
+web/                        Browser previewer (three.js)
 docs/                       Architecture overview and decision records
-scripts/                    Fixture generator (NumPy)
+scripts/                    Fixture generator (NumPy), previewer build
 tools/gltf-validator/       Runs the Khronos glTF Validator on sample files
 ```
 
