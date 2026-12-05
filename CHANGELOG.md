@@ -67,3 +67,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (`RigNaming`).
 - `motion-bridge convert --joint-names` and `--joint-map` rename joints
   before writing, and `motion-bridge joint-map` prints a built-in map.
+- Python bindings (`crates/motion-bridge-py`, the `motion-bridge` wheel):
+  `read_smpl`, `from_smpl`, `read_joints`, `from_joints`, a `Clip` with
+  NumPy array accessors, BVH and GLB output and joint renaming, with type
+  stubs. One abi3 wheel per platform for CPython 3.10 and newer.

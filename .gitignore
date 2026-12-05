@@ -1,6 +1,15 @@
-# Build output
-/target/
+# Build output (the binding crates have their own target directories)
+target/
 node_modules/
+
+# Python build and tool output
+__pycache__/
+*.so
+*.pyd
+.venv/
+dist/
+.mypy_cache/
+.pytest_cache/
 
 # Generated test and benchmark artifacts
 *.profraw

@@ -1,0 +1,36 @@
+[build-system]
+requires = ["maturin>=1.9,<2"]
+build-backend = "maturin"
+
+[project]
+name = "motion-bridge"
+description = "Convert text-to-motion model output (SMPL parameters, joint positions) into BVH and glTF"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT OR Apache-2.0"
+license-files = ["LICENSE-MIT", "LICENSE-APACHE"]
+authors = [{ name = "jjordanxstw" }]
+keywords = ["animation", "motion", "bvh", "gltf", "smpl"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Science/Research",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Rust",
+    "Topic :: Multimedia :: Graphics :: 3D Modeling",
+    "Typing :: Typed",
+]
+dependencies = ["numpy>=1.23"]
+dynamic = ["version"]
+
+[project.urls]
+Repository = "https://github.com/jjordanxstw/motion-bridge"
+Changelog = "https://github.com/jjordanxstw/motion-bridge/blob/main/CHANGELOG.md"
+
+[tool.maturin]
+python-source = "python"
+module-name = "motion_bridge._motion_bridge"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

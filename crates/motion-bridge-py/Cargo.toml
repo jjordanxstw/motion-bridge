@@ -1,0 +1,32 @@
+[package]
+name = "motion-bridge-py"
+description = "Python bindings for motion-bridge"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.85"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/jjordanxstw/motion-bridge"
+authors = ["jjordanxstw"]
+# Distributed on PyPI as the `motion-bridge` wheel, not on crates.io.
+publish = false
+
+[lib]
+name = "_motion_bridge"
+crate-type = ["cdylib"]
+
+[dependencies]
+motion-bridge = { path = "../motion-bridge" }
+numpy = "0.30"
+pyo3 = { version = "0.30", features = ["abi3-py310"] }
+
+# Its own workspace, so that it has its own lockfile and lints; see
+# docs/adr/0012-python-bindings.md.
+[workspace]
+
+[lints.rust]
+unsafe_code = "deny"
+missing_docs = "warn"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+pedantic = { level = "warn", priority = -1 }
