@@ -78,3 +78,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   plays them with three.js, with GLB and BVH downloads. CI builds the
   module, smoke-tests it in Node and validates its GLB output. A Pages
   workflow can deploy the previewer when started by hand.
+- criterion benchmarks for conversion throughput
+  (`cargo bench -p motion-bridge`), with example numbers in
+  `docs/benchmarks.md`.

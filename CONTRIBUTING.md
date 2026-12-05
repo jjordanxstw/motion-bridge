@@ -69,6 +69,13 @@ cargo test --workspace
 cargo doc --workspace --no-deps
 ```
 
+To measure conversion throughput (see
+[docs/benchmarks.md](docs/benchmarks.md) for example numbers):
+
+```bash
+cargo bench -p motion-bridge
+```
+
 To check GLB output with the Khronos glTF Validator, as CI does (needs
 Node.js):
 

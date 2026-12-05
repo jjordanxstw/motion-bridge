@@ -264,4 +264,4 @@ least-squares sense, with Horn's closed-form quaternion method.
 | Golden files | Writers produce byte-for-byte stable output for known clips |
 | Round trips | Write BVH, read it back with a test-only parser, compare with the original clip |
 | External validation | The Khronos glTF Validator checks generated GLB files in CI and fails on errors or warnings ([ADR 0009](adr/0009-gltf-validator-in-ci.md)) |
-| Benchmarks *(planned)* | `criterion` benchmarks for conversion throughput |
+| Benchmarks | `criterion` benchmarks for reading, converting and writing a 600-frame clip ([example numbers](benchmarks.md)) |
