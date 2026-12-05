@@ -9,9 +9,10 @@ actually use. motion-bridge is a Rust library and command-line tool that
 converts SMPL pose parameters and joint positions into **BVH** and
 **glTF/GLB**, with no Blender and no Python environment required.
 
-> **Status:** early development. SMPL parameters and joint positions to
-> BVH and GLB work today ([Phases 1 to 3](#roadmap)). The API may still
-> change before the first release.
+> **Status:** ready for a first release, not yet published. SMPL
+> parameters and joint positions convert to BVH and GLB from Rust, the
+> command line, Python and the browser ([Phases 1 to 5](#roadmap)). The
+> API may still change before 1.0.
 
 ## Why
 
@@ -25,7 +26,7 @@ step:
 - **Correct by construction.** One canonical motion representation in the
   middle, with every reader and writer tested against it.
 - **Usable everywhere.** A Rust crate, a CLI, Python bindings and a WebAssembly
-  build for previewing animations in the browser (planned).
+  build for previewing animations in the browser.
 
 ## Usage
 
@@ -142,11 +143,14 @@ and serve `web/` with any static file server.
       the Khronos glTF Validator in CI
 - [x] **Phase 3 - Joint positions:** inverse kinematics to recover rotations
       from position-only output, retargeting to common rig naming
-- [ ] **Phase 4 - Python bindings:** PyO3 and maturin, published to PyPI
-- [ ] **Phase 5 - WebAssembly previewer:** wasm-bindgen build and a three.js
+- [x] **Phase 4 - Python bindings:** PyO3 and maturin, type stubs, tests on
+      Linux, macOS and Windows, wheels built in CI
+- [x] **Phase 5 - WebAssembly previewer:** wasm-bindgen build and a three.js
       page that previews a converted clip in the browser
-- [ ] **Release:** benchmarks (criterion), docs on docs.rs, publish to
-      crates.io
+- [ ] **Release:** benchmarks (criterion), docs.rs metadata and a crates.io
+      package dry run are done; publishing to crates.io and PyPI and
+      hosting the previewer wait for the first release
+      ([checklist](docs/releasing.md))
 
 ## Repository layout
 
