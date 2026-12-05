@@ -1,9 +1,31 @@
 //! `motion-bridge` converts the output of text-to-motion models, such as SMPL
 //! pose parameters and joint positions, into standard animation formats like
-//! BVH and glTF.
+//! BVH and glTF. It is pure Rust: no Blender and no Python are needed.
 //!
-//! The crate is in early development. See the project roadmap in the
-//! repository README for the planned API.
+//! # Quick start
+//!
+//! ```no_run
+//! use motion_bridge::bvh::{self, BvhOptions};
+//! use motion_bridge::gltf::{self, GltfOptions};
+//! use motion_bridge::joints::{self, JointsOptions};
+//! use motion_bridge::retarget::RigNaming;
+//! use motion_bridge::smpl::{self, SmplOptions};
+//!
+//! // SMPL-family pose parameters (SMPL, AMASS, HumanML3D-style output).
+//! let clip = smpl::read_file("walk.npz", &SmplOptions::default())?;
+//! bvh::write_file(&clip, "walk.bvh", &BvhOptions::default())?;
+//!
+//! // Joint positions of shape [frames, joints, 3]; rotations are recovered
+//! // with inverse kinematics. Rename the joints for Mixamo rigs.
+//! let clip = joints::read_file("dance.npy", &JointsOptions::default())?;
+//! let clip = RigNaming::Mixamo.joint_map().rename_clip(&clip)?;
+//! gltf::write_glb_file(&clip, "dance.glb", &GltfOptions::default())?;
+//! # Ok::<(), Box<dyn std::error::Error>>(())
+//! ```
+//!
+//! The `motion-bridge` command-line tool (crate `motion-bridge-cli`), the
+//! Python package `motion-bridge` and a browser previewer are built on this
+//! crate; see the repository.
 //!
 //! # Overview
 //!
@@ -29,6 +51,11 @@
 //!
 //! The crate re-exports [`glam`] so that you can use the same version of its
 //! math types.
+//!
+//! # Cargo features
+//!
+//! The crate has no optional features. Its dependencies are pure Rust, so it
+//! also builds for WebAssembly.
 
 pub use glam;
 
