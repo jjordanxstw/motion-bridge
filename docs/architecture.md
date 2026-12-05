@@ -206,7 +206,7 @@ conversion is needed. Values are stored as 32-bit floats.
 | `motion-bridge` | Core types, rotation math, inverse kinematics, readers and writers | SMPL and joint-position readers, BVH and GLB writers done |
 | `motion-bridge-cli` | `motion-bridge` command-line tool: `convert`, `skeleton`, `joint-map` | SMPL and joint positions to BVH and GLB, joint renaming done |
 | `motion-bridge-py` | Python bindings (PyO3, maturin), published as the `motion-bridge` wheel | Done; separate workspace |
-| `motion-bridge-wasm` | WebAssembly bindings and browser previewer | *(planned, Phase 5)* |
+| `motion-bridge-wasm` | WebAssembly bindings for the browser previewer in `web/` | Done; separate workspace |
 
 Dependencies of the core crate, all pure Rust:
 
@@ -229,6 +229,16 @@ offers `read_smpl`, `from_smpl`, `read_joints` and `from_joints`, which
 return a `Clip` that exposes its data as NumPy arrays, writes BVH and GLB
 and renames joints. One abi3 wheel per platform covers CPython 3.10 and
 newer, with type stubs checked by `mypy.stubtest`.
+
+## WebAssembly previewer
+
+`crates/motion-bridge-wasm` compiles the core to WebAssembly with
+wasm-bindgen ([ADR 0013](adr/0013-webassembly-previewer.md)). Its
+`convert` function turns the bytes of a `.npy` or `.npz` file into GLB or
+BVH. The static page in `web/` uses it to convert a file in the browser and
+plays the GLB with three.js (pinned to 0.187.0 through an import map). CI
+builds the module with `scripts/build_web.sh`, runs a Node smoke test and
+validates the GLB output.
 
 ## Rotation math
 

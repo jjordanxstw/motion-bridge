@@ -93,6 +93,21 @@ cargo fmt --check && cargo clippy --all-targets -- -D warnings
 The bindings are a separate Cargo workspace with their own `Cargo.lock`;
 run Cargo commands for them from their directory.
 
+To build and check the browser previewer, install the WebAssembly target
+and the `wasm-bindgen` CLI at the version in
+`crates/motion-bridge-wasm/Cargo.lock`, then:
+
+```bash
+rustup target add wasm32-unknown-unknown
+cargo install wasm-bindgen-cli --version 0.2.130
+sh scripts/build_web.sh
+node web/smoke-test.mjs target/wasm-smoke
+python -m http.server --directory web   # then open http://localhost:8000
+```
+
+`crates/motion-bridge-wasm` is also its own workspace; its native tests run
+with `cargo test` from its directory.
+
 ## Test fixtures
 
 Small NumPy files under `crates/motion-bridge/tests/fixtures/numpy` are
