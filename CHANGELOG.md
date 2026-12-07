@@ -57,6 +57,11 @@ Library (`motion-bridge`):
   skeleton with the bone lengths of the data, `ik::solve` recovers the
   rotations with knee and elbow hinges (`SmplLayout::hinges`) and spine
   twist spread along the chain, and `ik::position_error` measures the fit.
+  Bones aim from where their joint landed (`BoneAim::Reach`), so bone
+  lengths that change from frame to frame, as in generated motion, do not
+  add up along the limbs; `BoneAim::Direction` copies the data's bone
+  directions instead, and is used with the skeleton's own bone lengths
+  ([ADR 0014](docs/adr/0014-aim-bones-from-where-their-joint-landed.md)).
 - Joint renaming (`retarget` module): `JointMap`, read from JSON or built
   in for Mixamo and Unreal Engine mannequin names (`RigNaming`).
 - BVH writer (`bvh` module) with a configurable rotation order, length unit
