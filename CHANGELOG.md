@@ -101,6 +101,10 @@ Project:
 - Workflows that build Python wheels on version tags and deploy the
   previewer to GitHub Pages on manual runs. Publishing to PyPI is gated
   off until a maintainer enables it.
+- A release workflow: for a version tag, it builds the CLI for Linux
+  (x86-64 and ARM64), macOS (ARM64 and x86-64) and Windows, waits for the
+  Python wheels, and creates a GitHub release with the archives, the wheels,
+  the sdist, their SHA-256 sums and the changelog section as notes.
 - README, architecture overview, decision records (ADR 0001 to 0013),
   contributing guide and release checklist.
 
