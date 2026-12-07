@@ -9,10 +9,12 @@ actually use. motion-bridge is a Rust library and command-line tool that
 converts SMPL pose parameters and joint positions into **BVH** and
 **glTF/GLB**, with no Blender and no Python environment required.
 
-> **Status:** ready for a first release, not yet published. SMPL
-> parameters and joint positions convert to BVH and GLB from Rust, the
-> command line, Python and the browser ([Phases 1 to 5](#roadmap)). The
-> API may still change before 1.0.
+> **Status:** [v0.1.0](https://github.com/jjordanxstw/motion-bridge/releases/tag/v0.1.0)
+> is out on GitHub, with CLI binaries and Python wheels; it is not on
+> crates.io or PyPI yet. SMPL parameters and joint positions convert to BVH
+> and GLB from Rust, the command line, Python and the
+> [browser](https://jjordanxstw.github.io/motion-bridge/). The API may still
+> change before 1.0.
 
 ## Why
 
@@ -35,10 +37,13 @@ step:
 
 ## Usage
 
-Install the command-line tool from the repository:
+Download the command-line tool for Linux (x86-64, ARM64), macOS (Apple
+silicon, Intel) or Windows from the
+[latest release](https://github.com/jjordanxstw/motion-bridge/releases/latest)
+and put `motion-bridge` on your `PATH`, or build it with Cargo:
 
 ```bash
-cargo install --git https://github.com/jjordanxstw/motion-bridge motion-bridge-cli
+cargo install --git https://github.com/jjordanxstw/motion-bridge --tag v0.1.0 motion-bridge-cli
 ```
 
 Convert SMPL-family pose parameters (`.npz` or `.npy`) to BVH or GLB:
@@ -120,14 +125,19 @@ print(clip.position_error, clip.rotations.shape)
 clip.rename_joints("mixamo").save_bvh("dance.bvh")
 ```
 
-Until wheels are published, build it locally with
+Install the wheel for your platform from the
+[latest release](https://github.com/jjordanxstw/motion-bridge/releases/latest)
+(`pip install motion_bridge-0.1.0-cp310-abi3-<platform>.whl`, for CPython
+3.10 and newer), or build it locally with
 [maturin](https://www.maturin.rs/): `pip install maturin`, then
 `pip install ./crates/motion-bridge-py`.
 
-In the browser: the previewer in [web/](web) converts a file with the
-WebAssembly build and plays it with three.js; nothing is uploaded. Build
-it with `scripts/build_web.sh` (see [CONTRIBUTING.md](CONTRIBUTING.md))
-and serve `web/` with any static file server.
+In the browser: the [previewer](https://jjordanxstw.github.io/motion-bridge/)
+converts a file with the WebAssembly build and plays it with three.js;
+nothing is uploaded. The [API documentation](https://jjordanxstw.github.io/motion-bridge/api/motion_bridge/)
+is published next to it. To run it locally, build it with
+`scripts/build_web.sh` (see [CONTRIBUTING.md](CONTRIBUTING.md)) and serve
+`web/` with any static file server.
 
 ## Formats
 
@@ -152,10 +162,11 @@ and serve `web/` with any static file server.
       Linux, macOS and Windows, wheels built in CI
 - [x] **Phase 5 - WebAssembly previewer:** wasm-bindgen build and a three.js
       page that previews a converted clip in the browser
-- [ ] **Release:** benchmarks (criterion), docs.rs metadata and a crates.io
-      package dry run are done; publishing to crates.io and PyPI and
-      hosting the previewer wait for the first release
+- [x] **Release 0.1.0:** benchmarks, GitHub release with CLI binaries and
+      wheels, previewer and API docs on GitHub Pages
       ([checklist](docs/releasing.md))
+- [ ] **Registries:** publish to crates.io and PyPI (needs the maintainer's
+      accounts)
 
 ## Repository layout
 
