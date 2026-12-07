@@ -50,6 +50,19 @@
 //! example turning the head about the neck, turning the forearm about its
 //! length, or the twist of a foot or hand at the end of a chain.
 //!
+//! # Where bones aim
+//!
+//! A rigid skeleton cannot follow data whose bone lengths change from frame
+//! to frame, as they do in the output of most text-to-motion models. With
+//! [`BoneAim::Reach`], the default, each bone aims from where its joint
+//! landed at the position of the joint below it, so every joint lands as
+//! close to its position as its bone length allows and errors do not add up
+//! along a limb. With [`BoneAim::Direction`], each bone takes the direction
+//! it has in the data instead: the pose keeps its shape on a skeleton with
+//! other proportions, but errors in bone length add up towards the hands
+//! and feet. On data from a rigid skeleton with the same bone lengths, both
+//! give the same rotations.
+//!
 //! # Example
 //!
 //! ```
@@ -132,6 +145,20 @@ pub enum TwistMode {
     Minimal,
 }
 
+/// Where [`solve`] aims each bone from; see the
+/// [module documentation](self#where-bones-aim).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+pub enum BoneAim {
+    /// Aim each bone from where its joint landed at the position of the
+    /// joint below it, so that every joint lands as close to its position
+    /// as its bone length allows.
+    #[default]
+    Reach,
+    /// Give each bone the direction it has in the data, between the
+    /// positions of its two joints, whatever the bone lengths.
+    Direction,
+}
+
 /// Options for [`solve`].
 #[derive(Debug, Clone, Default, PartialEq)]
 #[non_exhaustive]
@@ -142,6 +169,8 @@ pub struct IkOptions {
     /// [`TwistMode::Natural`]; for SMPL skeletons see
     /// [`SmplLayout::hinges`](crate::smpl::SmplLayout::hinges).
     pub hinges: Vec<Hinge>,
+    /// Where bones aim from.
+    pub aim: BoneAim,
 }
 
 /// How far the joints of a clip are from target positions; see
@@ -252,8 +281,10 @@ pub fn fit_skeleton(template: &Skeleton, positions: &[DVec3]) -> Result<Skeleton
 /// `positions` holds the world position of every joint in every frame, laid
 /// out as for [`fit_skeleton`]. The clip's root translation places the root
 /// at its position in every frame. Every other joint lands on its position
-/// when the bone lengths of `skeleton` match the data, as they do for a
-/// skeleton from [`fit_skeleton`]; otherwise only the bone directions match.
+/// when the bone lengths of `skeleton` match the data. Otherwise, with
+/// [`BoneAim::Reach`] each joint lands as close to its position as its bone
+/// length allows, and with [`BoneAim::Direction`] the bones point the way
+/// they do in the data.
 ///
 /// See the [module documentation](self) for how rotations are chosen.
 ///
@@ -275,12 +306,24 @@ pub fn solve(
 
     let mut held_twists = vec![0.0; joints];
     let mut world = vec![DQuat::IDENTITY; joints];
+    // Where each joint lands, from the rotations found so far.
+    let mut placed = vec![DVec3::ZERO; joints];
     let mut pairs = Vec::new();
     let mut translations = Vec::with_capacity(frames);
     let mut rotations = Vec::with_capacity(frames * joints);
     for frame in positions.chunks_exact(joints) {
         for (joint, rule) in plan.rules.iter().enumerate() {
             let parent = plan.parents[joint].map_or(DQuat::IDENTITY, |parent| world[parent]);
+            // Parents come before their children, and the twists that
+            // `spread_twist` adds later turn bones about their own length,
+            // which moves no joint.
+            placed[joint] = plan.parents[joint]
+                .map_or(frame[joint], |up| placed[up] + world[up] * offsets[joint]);
+            // Where this joint's bones start from.
+            let origin = match options.aim {
+                BoneAim::Reach => placed[joint],
+                BoneAim::Direction => frame[joint],
+            };
             world[joint] = match *rule {
                 Rule::Leaf => parent,
                 Rule::Fit => {
@@ -288,12 +331,12 @@ pub fn solve(
                     pairs.extend(
                         plan.children[joint]
                             .iter()
-                            .map(|&child| (offsets[child], frame[child] - frame[joint])),
+                            .map(|&child| (offsets[child], frame[child] - origin)),
                     );
                     align_vectors(&pairs)
                 }
                 Rule::Swing { child, twist } => {
-                    let bone = frame[child] - frame[joint];
+                    let bone = frame[child] - origin;
                     if bone.length() < MIN_LENGTH {
                         parent
                     } else {
@@ -303,7 +346,13 @@ pub fn solve(
                         let angle = match twist {
                             Twist::None => 0.0,
                             Twist::Hinge { hinge, end, target } => {
-                                let lower = frame[end] - frame[hinge];
+                                // Twisting about the bone does not move the
+                                // hinge, so the swing alone places it.
+                                let hinge_origin = match options.aim {
+                                    BoneAim::Reach => origin + minimal * offsets[hinge],
+                                    BoneAim::Direction => frame[hinge],
+                                };
+                                let lower = frame[end] - hinge_origin;
                                 let angle =
                                     hinge_twist(minimal, axis, target, lower, held_twists[joint]);
                                 held_twists[joint] = angle;
