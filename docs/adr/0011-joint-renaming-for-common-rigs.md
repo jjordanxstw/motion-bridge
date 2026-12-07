@@ -1,6 +1,6 @@
 # 11. Joint renaming for common rigs
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-05
 
 ## Context
