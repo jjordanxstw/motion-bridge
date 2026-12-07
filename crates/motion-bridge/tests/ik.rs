@@ -3,7 +3,7 @@
 use std::f64::consts::TAU;
 
 use motion_bridge::glam::{DQuat, DVec3};
-use motion_bridge::ik::{self, Hinge, IkError, IkOptions, TwistMode};
+use motion_bridge::ik::{self, BoneAim, Hinge, IkError, IkOptions, TwistMode};
 use motion_bridge::rotation::swing_twist;
 use motion_bridge::smpl::SmplLayout;
 use motion_bridge::{ClipError, Joint, MotionClip, Skeleton};
@@ -114,6 +114,42 @@ fn layout() -> impl Strategy<Value = SmplLayout> {
 
 fn twist_mode() -> impl Strategy<Value = TwistMode> {
     prop::sample::select(vec![TwistMode::Natural, TwistMode::Minimal])
+}
+
+fn bone_aim() -> impl Strategy<Value = BoneAim> {
+    prop::sample::select(vec![BoneAim::Reach, BoneAim::Direction])
+}
+
+/// The positions of `motion` with every bone below the root stretched or
+/// shrunk by up to `amount`, a fraction of its length, differently in every
+/// frame, as in the output of text-to-motion models.
+fn wobbled(motion: &MotionClip, amount: f64) -> Vec<DVec3> {
+    let skeleton = motion.skeleton();
+    (0..motion.frame_count())
+        .flat_map(|frame| {
+            let stretched = skeleton
+                .joints()
+                .iter()
+                .enumerate()
+                .map(|(joint, bone)| {
+                    #[allow(clippy::cast_precision_loss)]
+                    let scale = match bone.parent {
+                        Some(_) => 1.0 + amount * (0.9 * frame as f64 + 1.7 * joint as f64).sin(),
+                        None => 1.0,
+                    };
+                    Joint::new(bone.name.clone(), bone.parent, bone.offset * scale)
+                })
+                .collect();
+            MotionClip::new(
+                Skeleton::new(stretched).unwrap(),
+                30.0,
+                vec![motion.root_translations()[frame]],
+                motion.frame_rotations(frame).to_vec(),
+            )
+            .unwrap()
+            .joint_positions(0)
+        })
+        .collect()
 }
 
 /// A rotation about an axis perpendicular to `bone`.
@@ -430,6 +466,72 @@ fn spreads_spine_twist_roughly_evenly_on_the_default_skeleton() {
 }
 
 #[test]
+fn reaching_lands_each_joint_as_close_as_its_bone_allows() {
+    // An arm whose bones in the data are 10% longer than the skeleton's.
+    let skeleton = Skeleton::new(vec![
+        Joint::new("shoulder", None, DVec3::ZERO),
+        Joint::new("elbow", Some(0), DVec3::new(0.3, 0.0, 0.0)),
+        Joint::new("wrist", Some(1), DVec3::new(0.25, 0.0, 0.0)),
+        Joint::new("hand", Some(2), DVec3::new(0.1, 0.0, 0.0)),
+    ])
+    .unwrap();
+    let targets = [
+        DVec3::new(0.0, 1.5, 0.0),
+        DVec3::new(0.33, 1.5, 0.0),
+        DVec3::new(0.33, 1.225, 0.0),
+        DVec3::new(0.44, 1.225, 0.0),
+    ];
+    let mut options = IkOptions::default();
+    assert_eq!(options.aim, BoneAim::Reach);
+    let reached = ik::solve(&skeleton, &targets, 30.0, &options)
+        .unwrap()
+        .joint_positions(0);
+    for joint in 1..4 {
+        // One bone length from where the parent landed, towards the target.
+        let from = reached[joint - 1];
+        let length = skeleton.joints()[joint].offset.length();
+        let expected = from + (targets[joint] - from).normalize() * length;
+        assert!(
+            reached[joint].abs_diff_eq(expected, EPS),
+            "joint {joint}: {:?} != {expected:?}",
+            reached[joint]
+        );
+    }
+
+    // Copying the data's directions lets the errors add up towards the hand.
+    options.aim = BoneAim::Direction;
+    let copied = ik::solve(&skeleton, &targets, 30.0, &options)
+        .unwrap()
+        .joint_positions(0);
+    assert!(copied[2].abs_diff_eq(DVec3::new(0.3, 1.25, 0.0), EPS));
+    assert!(copied[3].abs_diff_eq(DVec3::new(0.4, 1.25, 0.0), EPS));
+    assert!(reached[3].distance(targets[3]) < 0.5 * copied[3].distance(targets[3]));
+}
+
+#[test]
+fn reaching_keeps_wobbling_bone_lengths_from_adding_up() {
+    for layout in [SmplLayout::Smpl24, SmplLayout::Body22] {
+        let skeleton = layout.default_skeleton();
+        let targets = wobbled(&walk(&skeleton, 60), 0.05);
+        let fitted = ik::fit_skeleton(&skeleton, &targets).unwrap();
+        let error = |aim: BoneAim| {
+            let mut options = options(layout, TwistMode::Natural);
+            options.aim = aim;
+            let clip = ik::solve(&fitted, &targets, 30.0, &options).unwrap();
+            ik::position_error(&clip, &targets).unwrap()
+        };
+        let reached = error(BoneAim::Reach);
+        let copied = error(BoneAim::Direction);
+        // A joint that the skeleton's bones cannot reach stays out of reach,
+        // so the largest error barely changes; the mean drops.
+        assert!(
+            reached.mean < 0.7 * copied.mean && reached.max <= copied.max,
+            "{layout:?}: reach {reached:?}, direction {copied:?}"
+        );
+    }
+}
+
+#[test]
 fn bones_of_zero_length_keep_the_parent_orientation() {
     let skeleton = SmplLayout::Body22.default_skeleton();
     let mut targets = skeleton.rest_positions();
@@ -582,11 +684,13 @@ proptest! {
 
     /// SMPL poses -> forward kinematics -> positions -> rotations ->
     /// forward kinematics gives the same positions, for random poses on a
-    /// skeleton with other proportions than the template.
+    /// skeleton with other proportions than the template, wherever bones
+    /// aim from.
     #[test]
     fn reproduces_the_positions_of_random_poses(
         layout in layout(),
         twist in twist_mode(),
+        aim in bone_aim(),
         frames in 1..4usize,
         poses in prop::collection::vec(vector(1.5), 3 * 24),
         translations in prop::collection::vec(vector(2.0), 3),
@@ -602,7 +706,9 @@ proptest! {
         let targets = positions(&motion);
 
         let fitted = ik::fit_skeleton(&layout.default_skeleton(), &targets).unwrap();
-        let clip = ik::solve(&fitted, &targets, 30.0, &options(layout, twist)).unwrap();
+        let mut options = options(layout, twist);
+        options.aim = aim;
+        let clip = ik::solve(&fitted, &targets, 30.0, &options).unwrap();
         let error = ik::position_error(&clip, &targets).unwrap();
         prop_assert!(error.max < EPS, "{error:?}");
     }

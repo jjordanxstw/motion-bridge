@@ -7,7 +7,7 @@ use std::path::PathBuf;
 
 use common::{npy, npy_raw, npz, values};
 use motion_bridge::glam::{DQuat, DVec3};
-use motion_bridge::ik::{IkError, TwistMode};
+use motion_bridge::ik::{self, BoneAim, IkError, IkOptions, TwistMode};
 use motion_bridge::joints::{self, BoneLengths, JointPositions, JointsError, JointsOptions};
 use motion_bridge::smpl::{DEFAULT_FPS, JOINT_NAMES, SmplLayout};
 use motion_bridge::{Joint, MotionClip, Skeleton, UpAxis};
@@ -395,6 +395,37 @@ fn bone_lengths_can_come_from_the_skeleton() {
     let data_positions = data.positions();
     let bone = |p: &[DVec3]| (p[4] - p[1]).normalize();
     assert!(bone(&clip_positions[..22]).abs_diff_eq(bone(&data_positions[..22]), EPS));
+}
+
+#[test]
+fn bones_measured_in_the_data_reach_for_the_positions() {
+    // The same poses in two frames, with bones 10% longer in the second.
+    let template = SmplLayout::Body22.default_skeleton();
+    let joints = template
+        .joints()
+        .iter()
+        .map(|joint| Joint::new(joint.name.clone(), joint.parent, joint.offset * 1.1))
+        .collect();
+    let longer = Skeleton::new(joints).unwrap();
+    let mut targets = positions(&motion(&template, 1, 3));
+    targets.extend(positions(&motion(&longer, 1, 3)));
+    let data = JointPositions::new(targets.clone(), 22, None).unwrap();
+
+    let (clip, error) = data.to_clip_with_error(&options()).unwrap();
+    let solve = |aim: BoneAim| {
+        let mut ik_options = IkOptions::default();
+        ik_options.hinges = SmplLayout::Body22.hinges();
+        ik_options.aim = aim;
+        let solved = ik::solve(clip.skeleton(), &targets, DEFAULT_FPS, &ik_options).unwrap();
+        ik::position_error(&solved, &targets).unwrap()
+    };
+    let reached = solve(BoneAim::Reach);
+    let copied = solve(BoneAim::Direction);
+    assert!(
+        (error.mean - reached.mean).abs() < EPS,
+        "{error:?} vs {reached:?}"
+    );
+    assert!(error.mean < copied.mean, "{error:?} vs {copied:?}");
 }
 
 #[test]
