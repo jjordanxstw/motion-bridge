@@ -7,8 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-Planned as **0.1.0**, the first release. When it is released, this heading
-becomes `## [0.1.0] - YYYY-MM-DD` (see [docs/releasing.md](docs/releasing.md)).
+## [0.1.0] - 2026-12-07
+
+The first release, on GitHub: CLI archives for Linux, macOS and Windows,
+and Python wheels. It is not on crates.io or PyPI yet.
 
 ### Highlights
 
@@ -116,4 +118,5 @@ Project:
 - README, architecture overview, decision records (ADR 0001 to 0013),
   contributing guide and release checklist.
 
-[Unreleased]: https://github.com/jjordanxstw/motion-bridge/commits/main
+[Unreleased]: https://github.com/jjordanxstw/motion-bridge/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/jjordanxstw/motion-bridge/releases/tag/v0.1.0
