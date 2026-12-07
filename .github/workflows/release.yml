@@ -1,0 +1,126 @@
+name: Release
+
+# Builds the motion-bridge command-line tool for Linux, macOS and Windows.
+# For a version tag, it then waits for the Python wheels workflow of the same
+# commit and creates a GitHub release with the CLI archives, the wheels, the
+# sdist, their SHA-256 sums and the changelog section as notes. Started by
+# hand, it only builds the archives, to check the workflow. Nothing is
+# published to crates.io or PyPI here (see docs/releasing.md).
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: CLI (${{ matrix.target }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Ubuntu 22.04 links against an older glibc, so the binary runs on
+          # more distributions.
+          - { target: x86_64-unknown-linux-gnu, runner: ubuntu-22.04, run: true }
+          - { target: aarch64-unknown-linux-gnu, runner: ubuntu-22.04-arm, run: true }
+          - { target: aarch64-apple-darwin, runner: macos-latest, run: true }
+          - { target: x86_64-apple-darwin, runner: macos-latest, run: false }
+          - { target: x86_64-pc-windows-msvc, runner: windows-latest, run: true }
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - name: Build
+        run: cargo build --release --locked -p motion-bridge-cli --target ${{ matrix.target }}
+      - name: Package
+        shell: bash
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then version="${GITHUB_REF_NAME#v}"; else version="dev"; fi
+          name="motion-bridge-$version-$TARGET"
+          mkdir -p "dist/$name"
+          cp README.md CHANGELOG.md LICENSE-MIT LICENSE-APACHE "dist/$name/"
+          if [[ "$TARGET" == *windows* ]]; then
+            cp "target/$TARGET/release/motion-bridge.exe" "dist/$name/"
+            (cd dist && 7z a -tzip "$name.zip" "$name" > /dev/null)
+          else
+            cp "target/$TARGET/release/motion-bridge" "dist/$name/"
+            tar -C dist -czf "dist/$name.tar.gz" "$name"
+          fi
+          rm -r "dist/$name"
+          ls -l dist
+      - name: Run the packaged binary
+        if: matrix.run
+        shell: bash
+        run: |
+          binary="target/${{ matrix.target }}/release/motion-bridge"
+          "$binary" --version
+          "$binary" skeleton --layout body22 > skeleton.json
+          test -s skeleton.json
+      - uses: actions/upload-artifact@v7
+        with:
+          name: cli-${{ matrix.target }}
+          path: dist/*
+
+  release:
+    name: GitHub release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: cli-*
+          merge-multiple: true
+          path: dist
+      - name: Collect the Python wheels
+        run: |
+          run_id=""
+          for _ in $(seq 1 30); do
+            run_id=$(gh run list --workflow python-wheels.yml --commit "$GITHUB_SHA" \
+              --json databaseId --jq '.[0].databaseId // empty')
+            [ -n "$run_id" ] && break
+            sleep 10
+          done
+          if [ -z "$run_id" ]; then
+            echo "no Python wheels run for $GITHUB_SHA" >&2
+            exit 1
+          fi
+          gh run watch "$run_id" --exit-status --interval 30 > /dev/null
+          gh run download "$run_id" --pattern 'wheels-*' --dir wheels
+          find wheels -type f \( -name '*.whl' -o -name '*.tar.gz' \) -exec cp {} dist/ \;
+      - name: Checksums
+        run: |
+          cd dist
+          sha256sum -- * > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+      - name: Release notes
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          awk -v heading="## [$version]" '
+            index($0, heading) == 1 { found = 1; next }
+            found && /^## \[/ { exit }
+            found { print }
+          ' CHANGELOG.md > notes.md
+          if [ ! -s notes.md ]; then
+            echo "CHANGELOG.md has no section for $version" >&2
+            exit 1
+          fi
+      - name: Create the release
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/* \
+            --verify-tag \
+            --title "motion-bridge ${GITHUB_REF_NAME#v}" \
+            --notes-file notes.md

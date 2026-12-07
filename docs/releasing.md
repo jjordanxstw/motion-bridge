@@ -11,6 +11,7 @@ that uploads something is started by a maintainer.
 | `motion-bridge` (library) | crates.io | `cargo publish` |
 | `motion-bridge-cli` (binary `motion-bridge`) | crates.io | `cargo publish`, after the library |
 | `motion-bridge` (Python wheels and sdist) | PyPI | `Python wheels` workflow, publish job |
+| CLI archives, wheels and sdist | GitHub release | `Release` workflow, on the version tag |
 | Previewer (`web/`) | GitHub Pages | `Deploy previewer` workflow, manual |
 
 `motion-bridge-py` and `motion-bridge-wasm` are not published to
@@ -53,15 +54,20 @@ crates.io (`publish = false`).
    git push origin vX.Y.Z
    ```
 
-   The tag starts the `Python wheels` workflow, which builds and tests the
+   The tag starts two workflows. `Python wheels` builds and tests the
    wheels and the sdist and, if enabled, publishes them to PyPI.
+   `Release` builds the CLI for Linux (x86-64, ARM64), macOS (ARM64,
+   x86-64) and Windows (x64), waits for the wheels, and creates the GitHub
+   release: the archives `motion-bridge-X.Y.Z-<target>.tar.gz` (`.zip` on
+   Windows), the wheels, the sdist, `SHA256SUMS.txt`, and the changelog
+   section as notes. To try the CLI builds before tagging, start `Release`
+   by hand: it builds and runs every archive without creating a release.
 5. **crates.io.** Publish the library and then the CLI:
 
    ```bash
    cargo publish --workspace --locked
    ```
 
-6. **GitHub release.** Create a release for the tag with the changelog
-   section as notes, and attach the wheels from the workflow run if
-   wanted.
+6. **GitHub release.** Check the release that the `Release` workflow
+   created. If a build failed, delete the tag, fix the cause and tag again.
 7. **Previewer.** Optionally run the `Deploy previewer` workflow.
