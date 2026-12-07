@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-12-04
+- Amended by [ADR 0014](0014-aim-bones-from-where-their-joint-landed.md): bones aim from where their joint landed when bone lengths come from the data
 
 ## Context
 

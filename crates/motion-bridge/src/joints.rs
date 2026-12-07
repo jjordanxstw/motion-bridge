@@ -24,7 +24,7 @@ use std::path::Path;
 use glam::DVec3;
 use thiserror::Error;
 
-use crate::ik::{self, IkError, IkOptions, PositionError, TwistMode};
+use crate::ik::{self, BoneAim, IkError, IkOptions, PositionError, TwistMode};
 use crate::npy::{NpyArray, NpyError, NpzArchive};
 use crate::numpy_input::{self, FPS_KEYS, NumpyFile, read_first};
 use crate::smpl::{DEFAULT_FPS, SmplLayout};
@@ -258,9 +258,16 @@ impl JointPositions {
             .filter(|layout| layout.skeleton_mismatch(&skeleton).is_none())
             .map(SmplLayout::hinges)
             .unwrap_or_default();
+        // Bones measured in the data reach for the positions; the
+        // skeleton's own bones keep the data's directions, and so the pose.
+        let aim = match options.bone_lengths {
+            BoneLengths::FromData => BoneAim::Reach,
+            BoneLengths::FromSkeleton => BoneAim::Direction,
+        };
         let ik_options = IkOptions {
             twist: options.twist,
             hinges,
+            aim,
         };
         let fps = options.fps.or(self.fps).unwrap_or(DEFAULT_FPS);
         let clip = ik::solve(&skeleton, &positions, fps, &ik_options)?;
@@ -314,12 +321,15 @@ impl JointPositions {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 pub enum BoneLengths {
     /// Measure each bone in the data and use its mean length, keeping the
-    /// directions of the skeleton's rest pose ([`ik::fit_skeleton`]). The
-    /// clip then follows the data as closely as a rigid skeleton can.
+    /// directions of the skeleton's rest pose ([`ik::fit_skeleton`]). Bones
+    /// aim from where their joint landed ([`BoneAim::Reach`]), so the clip
+    /// follows the data as closely as a rigid skeleton can, even where the
+    /// data's bone lengths change from frame to frame.
     #[default]
     FromData,
-    /// Use the skeleton as it is. Bones point the right way, but joints
-    /// land on the data only where the skeleton's proportions match it.
+    /// Use the skeleton as it is. Bones point the way they do in the data
+    /// ([`BoneAim::Direction`]), but joints land on the data only where the
+    /// skeleton's proportions match it.
     FromSkeleton,
 }
 
