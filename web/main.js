@@ -75,13 +75,66 @@ function download(bytes, extension, type) {
   URL.revokeObjectURL(url);
 }
 
+// Joints as spheres and bones as rods. Each mesh is a child of a bone, so the
+// animation moves it; a rod points from a bone to its child, an offset that
+// the animation never changes.
+const jointGeometry = new THREE.SphereGeometry(0.028, 16, 12);
+const limbGeometry = new THREE.CylinderGeometry(0.016, 0.016, 1, 12);
+const jointMaterial = new THREE.MeshStandardMaterial({ color: 0xf2f4f7, roughness: 0.4 });
+const limbMaterial = new THREE.MeshStandardMaterial({ color: 0x5b8def, roughness: 0.5 });
+const up = new THREE.Vector3(0, 1, 0);
+
+function addLimbs(root) {
+  const bones = [];
+  root.traverse((object) => {
+    if (object.isBone) {
+      bones.push(object);
+    }
+  });
+  for (const bone of bones) {
+    const children = bone.children.filter((child) => child.isBone);
+    bone.add(new THREE.Mesh(jointGeometry, jointMaterial));
+    for (const child of children) {
+      const length = child.position.length();
+      if (length < 1e-6) {
+        continue;
+      }
+      const limb = new THREE.Mesh(limbGeometry, limbMaterial);
+      limb.scale.set(1, length, 1);
+      limb.position.copy(child.position).multiplyScalar(0.5);
+      limb.quaternion.setFromUnitVectors(up, child.position.clone().normalize());
+      bone.add(limb);
+    }
+  }
+}
+
+// Points the camera at the middle of the root's path, from far enough away
+// to see all of it.
+function frame(clip) {
+  const track = clip?.tracks.find((t) => t.name.endsWith('.position'));
+  if (!track) {
+    return;
+  }
+  const path = new THREE.Box3();
+  const point = new THREE.Vector3();
+  for (let i = 0; i < track.values.length; i += 3) {
+    path.expandByPoint(point.fromArray(track.values, i));
+  }
+  const center = path.getCenter(new THREE.Vector3());
+  const distance = 1 + path.getSize(new THREE.Vector3()).length() / 3;
+  controls.target.copy(center);
+  camera.position.copy(center).add(new THREE.Vector3(2.5, 0.7, 3.5).multiplyScalar(distance));
+  controls.update();
+}
+
 function preview(glb) {
   new GLTFLoader().parse(glb.buffer, '', (gltf) => {
     if (model) {
       scene.remove(model.root, model.helper);
     }
     const helper = new THREE.SkeletonHelper(gltf.scene);
-    helper.material.linewidth = 2;
+    addLimbs(gltf.scene);
+    frame(gltf.animations[0]);
     scene.add(gltf.scene, helper);
     model = { root: gltf.scene, helper };
     mixer = new THREE.AnimationMixer(gltf.scene);
