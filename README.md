@@ -16,6 +16,11 @@ converts SMPL pose parameters and joint positions into **BVH** and
 > [browser](https://jjordanxstw.github.io/motion-bridge/). The API may still
 > change before 1.0.
 
+[![The previewer converting a generated walk in the browser and playing it](docs/images/previewer.gif)](https://jjordanxstw.github.io/motion-bridge/)
+
+Try it in the [browser previewer](https://jjordanxstw.github.io/motion-bridge/):
+press "Try a generated walk", or open your own `.npy` or `.npz` file.
+
 ## Why
 
 Text-to-motion models produce research formats: NumPy arrays of SMPL pose

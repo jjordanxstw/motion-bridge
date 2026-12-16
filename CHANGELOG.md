@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Previewer: styled controls for light and dark mode, a layout for phones,
+  joints and limbs drawn as spheres and rods, and a camera that keeps the
+  whole clip in view.
+
 ## [0.1.0] - 2026-12-07
 
 The first release, on GitHub: CLI archives for Linux, macOS and Windows,
